@@ -70,7 +70,7 @@ make VESC_TOOL=/path/to/vesc_tool RCC=/path/to/rcc
 The archive is `vesc_pkg_all.rcc`. Run `make clean` to remove generated packages,
 native helper binaries, generated QML/Lisp/descriptions and the archive.
 
-Each package has its own `version` file, starting at `1.0`. Change that file
+Each package has its own `version` file. Change that file
 when releasing an update to that package. Package names stay the same.
 
 Like Dash 35B, the build fills in `{{VERSION}}` in `ui.qml.in` and
@@ -81,6 +81,9 @@ not their generated copies. Set `SOURCE_DATE_EPOCH` for a repeatable build date.
 
 Device build IDs used by the app and flasher are separate from the package
 release version.
+
+See [CHANGES.md](CHANGES.md) for package changes. Screen packages use the native
+firmware already installed on the screen; installing a package does not replace it.
 
 Every package build recompiles its native C helpers in a temporary folder,
 including after header, linker-script or compiler-option changes. A failed

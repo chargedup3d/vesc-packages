@@ -38,10 +38,8 @@
 ;   (read-eval-program cu-esc-core)
 ;   ... (esc-core-start) in main.
 ;
-; Kept low on symbols - it uses dash_esc's own names, and the package's
-; three are called by name rather than through hook variables: the cart's
-; 75100 (firmware 7.00) could not take one new symbol with v12.9 loaded
-; (bench gotcha 17). It adds four.
+; Reuse dash_esc's symbols and call the three package hooks by name to keep
+; the symbol table small on controllers with limited LispBM memory.
 ; ============================================================================
 
 @const-start

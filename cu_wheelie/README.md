@@ -133,7 +133,10 @@ deceleration; the light indicator is not a brake-lever reading.
 
 Use CUP-3.5 **Detection and Setup** through direct controller Bluetooth or a
 compatible Charged Up CAN link. Disarm Wheelie, select Neutral and stop the
-motor before starting. Setup holds drive output until **END**.
+motor before starting. Release both controls. Setup supports UART-only, ADC
+and ADC + UART with Current or Current No Reverse Brake ADC2 control. It keeps
+the selected application and holds drive output until **END**. Release both
+controls before ending setup; the controller returns to disarmed Neutral.
 
 Motor Wizard uses VESC Tool's motor-size presets and native measurements.
 Detection can rotate the motor. Secure it and keep clear before starting.
@@ -150,8 +153,9 @@ output stays held and **END** retries it.
 Motor previews and Hall checks do not save a tune. Throttle/brake calibration
 saves verified endpoints without enabling ADC control. **VALUES** saves battery
 series, motor current and battery current with readback; it leaves voltage
-cutoffs unchanged. VALUES requires the UART-only application. Confirm the
-selected controller before saving.
+cutoffs unchanged. Motor Wizard transfers saved VALUES into the controller's
+configuration before detection, so an older current override cannot replace
+the detected limit after a restart. Confirm the selected controller before saving.
 
 The [CAN display protocol](WHEELIE_CAN_PROTOCOL.md) documents status, settings
 and arm/disarm messages. `(imu-diagnostics)` in the controller Lisp console

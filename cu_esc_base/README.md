@@ -42,7 +42,10 @@ its limits. Kids watt limits apply to each controller separately.
 
 Use the screen's Detection and Setup page through direct controller Bluetooth
 or a compatible Charged Up CAN link. Start in Neutral with the motor stopped.
-Setup holds drive output until **END**.
+Release both controls. Setup supports UART-only, ADC and ADC + UART with
+Current or Current No Reverse Brake ADC2 control. It keeps the selected
+application and holds drive output until **END**. Release both controls before
+ending setup; the controller stays in Neutral.
 
 Motor Wizard uses VESC Tool's motor-size presets and native controller
 measurements. Detection can rotate the motor. Secure it and keep clear before
@@ -53,6 +56,9 @@ Detection preserves application settings, battery limits, speed settings and
 switching frequency. It may lower motor current to the selected preset's
 limit, but cannot raise the existing caps. Encoder setups are rejected. A failed
 Hall detection does not replace an existing Hall tune with sensorless operation.
+Saved VALUES are transferred into the controller's configuration before
+detection, so an older current override cannot replace the detected limit
+after a restart.
 
 **STOP** or a lost setup connection cancels detection and restores the previous
 configuration. Measurements may take time to stop; wait for **END**. If

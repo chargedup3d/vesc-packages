@@ -1,5 +1,5 @@
 ; Manual Hall capture and native powered Hall detection. No configuration writes.
-; Prototype deliberately requires UART-only application and Neutral RAM limits.
+; Setup keeps the selected application, with Neutral limits and output held.
 ; A capture timeout/link loss keeps the service latch held until explicit End.
 @const-start
 (def hd-running nil) (def hd-stop 0) (def hd-beat 0) (def hd-start 0)
@@ -8,10 +8,11 @@
 (def hc-raw 0) (def hc-seen 0) (def hc-states 0) (def hc-gaps 0)
 (def hc-jumps 0) (def hc-n 0) (def hc-prev -1) (def hc-last 0) (def hc-start 0)
 (def hc-send-t 0) (def hc-guard-t 0) (def hc-count nil) (def hc-payload nil) (def hc-tx nil)
-(defun hc-neutral () (and (= (conf-get 'app-to-use) 3)
+(def hc-app 3)
+(defun hc-neutral () (and (setup-app-ok) (or (not hc-lock) (= (conf-get 'app-to-use) hc-app))
     (<= (conf-get 'l-current-max-scale) 0.00001)
     (<= (conf-get 'l-watt-max) 0.0)))
-(defun hc-safe-start () (and (hc-neutral) (setup-disarmed)
+(defun hc-safe-start () (and (hc-neutral) (setup-disarmed) (setup-inputs-released)
     (< (abs (get-rpm)) 50) (< (abs (get-current)) 0.2)))
 (defun hc-hold () (atomic (if hc-lock {
     ; Serialize the latch check/output write with END, including late workers.
@@ -24,6 +25,7 @@
         ; Repeating Start for the same session is idempotent.
         ((and (= action 1) (not hd-running) (not ms-lock) (!= session hc-session)) {
             (if (hc-safe-start) {
+                (setq hc-app (conf-get 'app-to-use))
                 (setvar 'hc-lock t) (hc-hold)
                 (atomic {
                     (setvar 'hc-session session) (setvar 'hc-status 1)
@@ -43,7 +45,7 @@
         ((and (= action 0) (= session hc-session)) {
             ; End never restores a drive mode or arms Wheelie.
             (if (not hc-lock) (setvar 'hc-status 0)
-            (if (hc-neutral) (atomic {
+            (if (and (hc-neutral) (setup-inputs-released)) (atomic {
                 (setup-disarm)
                 (set-current 0.0) (if (> hd-stop 0) (set-kill-sw 0))
                 (setvar 'hd-stop 0) (app-disable-output 0)
@@ -65,6 +67,7 @@
         ((> (secs-since hd-start) 16.0) (hd-cancel 11))
         ((> (secs-since hd-beat) 1.2) (hd-cancel 10))
         ((not (hc-neutral)) (hd-cancel 11))
+        ((not (setup-inputs-released)) (hd-cancel 11))
         ((!= (get-fault) 0) (hd-cancel 11))
     )
 })))
@@ -90,6 +93,7 @@
     (if (and (or (= current 2) (= current 5)) (hc-safe-start) (= (conf-get 'm-sensor-port-mode) 0)
              (= (conf-get 'motor-type) 2) (>= (conf-get 'l-current-max) current)
              (<= (conf-get 'l-current-min) (- current)) (= (get-fault) 0) (= hd-stop 0)) {
+        (setq hc-app (conf-get 'app-to-use))
         (setvar 'hc-lock t) (hc-hold)
         (atomic {
             (setvar 'hd-amps current)

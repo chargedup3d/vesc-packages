@@ -9,7 +9,8 @@ Get the [CUP-3.5 screen from Charged Up 3D](https://chargedup3d.com/products/bik
 
 Install `cu_dash.vescpkg` on a screen that reports **CUP-3.5** in VESC Tool.
 It must already have Charged Up screen firmware and the enlarged Lisp
-partition.
+partition. Installing this package does not update the screen's native firmware.
+Controller APPUI forwarding also needs gateway support in that firmware.
 
 Back up the existing package and settings, install the file through
 **VESC Packages**, then power-cycle the screen. Updating the package keeps
@@ -19,17 +20,18 @@ saved screen settings.
 
 Tap **Tap to find a controller** to open Detection and Setup. Connect directly
 over controller Bluetooth, or select a Charged Up link on the controller's CAN
-bus. Use Express Core for a stock Express T. CU Link, CU IO Link and Express
-IMU boards use their matching packages.
+bus. Use CU Express Core for a stock Express T. CU Express Link, CU IO Link
+and CU IMU boards use their matching packages.
 
 Standard VESC telemetry works without a controller package, including the
 Flipsky 75100 on firmware 6.00 and 7.00. Power-mode editing and Motor Wizard
-require CU Core ESC on a controller running 7.00. Available setup options depend on
-the controller package and connection.
+require CU Core ESC or CU Wheelie on a controller running 7.00. Available setup
+options depend on the controller package and connection.
 
 ## Cart mode and themes
 
-Cart mode starts with the cart theme and hides bike functions such as CU Wheelie and IMU setup. You can choose a different theme and stay in cart mode.
+Cart mode starts with the cart theme and hides bike functions such as CU Wheelie
+and IMU setup. You can choose a different theme and stay in cart mode.
 
 Open Quick Settings to change brightness or Power Modes. Day and night
 brightness are saved separately. The toggle in Power Modes shows or hides the
@@ -37,16 +39,23 @@ mode button on the live screen.
 
 ## Change a mode's power or speed
 
-With CU Core ESC connected, stop and select Neutral. Open **Power Modes**, choose a
-mode, then select **POWER** or **SPEED**.
+With CU Core ESC or CU Wheelie connected, stop and select Neutral. Disarm
+CU Wheelie before editing. Open **Power Modes**, choose a mode, then select
+**POWER** or **SPEED**.
 
 Power is a percentage of forward motor current. Speed uses the screen's MPH
 or KPH setting. **SAVE MODE** saves to the controller and confirms its value.
 **RELOAD** discards your edits. Save or reload before selecting another field
 or mode.
 
-These are the same limits shown in the Charged Up iOS app and CU Core ESC's VESC Tool
-page. They cannot raise the controller's underlying limits.
+To edit from VESC Tool while connected to the screen, open its custom page and
+choose **Power Modes** in the Page menu. It reads and saves the same controller
+values as the touchscreen, Charged Up iOS app and controller package page.
+A save is confirmed only after the controller replies. If another editor changes
+a value while you are editing, choose **Reload** before saving again.
+
+Power modes cannot raise the controller's underlying limits. The separate stock
+controller fallback fields under Hardware apply only without a CU package.
 
 ## Setup and help
 
@@ -76,3 +85,17 @@ for tool paths, versioning and archive builds.
 ## License
 
 GPL-3.0-or-later. See `LICENSE.txt` and `NOTICE.txt` for terms and credits.
+
+## VESC Tool settings
+
+The Page menu contains **Dash page**, **Ride page**, **Charging**, **Hardware**
+and **Power Modes**. Under **Hardware**, settings are grouped into General,
+Appearance, Buttons, Connections and Advanced. **Dash page** edits one dashboard
+reading at a time. Hardware buttons are disabled by default; enable them after
+wiring the buttons. Open **Detection and Setup** on the touchscreen for motor
+and control calibration.
+
+The page refreshes its settings automatically, including units,
+theme, day/night brightness, button assignments and mode-button visibility.
+It keeps text being edited and ignores incomplete replies. Save is confirmed
+by reading the screen's stored settings; a missing reply stays unconfirmed.

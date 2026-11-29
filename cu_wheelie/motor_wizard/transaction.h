@@ -36,7 +36,8 @@ static const mw_schema *mw_schema_for(const uint8_t *p,unsigned n) {
     return 0;
 }
 static bool mw_app_valid(const mw_schema *s,const uint8_t *p,unsigned n) {
-    return s && n==s->app_len && p[0]==17 && mw_u32(p+1)==s->app_sig && p[s->app_type]==3;
+    return s && n==s->app_len && p[0]==17 && mw_u32(p+1)==s->app_sig &&
+        (p[s->app_type]==2 || p[s->app_type]==3 || p[s->app_type]==5);
 }
 static bool mw_positive(const uint8_t *p,float max) {
     float v=mw_float(p);return isfinite(v) && v>0 && v<max;

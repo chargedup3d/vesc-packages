@@ -149,7 +149,7 @@
     ((= setup-stage 10) "Link lost - output held off")
     ((and (= setup-stage 11) (= setup-error 5)) "Restore failed - output held off")
     ((= setup-stage 11) (if (>= setup-current 101) "Detect failed - backup restored" "Measurement failed - tuning kept"))
-    ((= setup-stage 12) "Requires Neutral / UART-only app")
+    ((= setup-stage 12) "Check Neutral, controls and app")
     (t "Select motor or input setup")))
 (defun setup-button (x y w label color) {
     (rbox x y w 36 8 color)

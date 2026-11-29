@@ -13,7 +13,7 @@
 (defun setup-imu-offset () 0)
 (defun core-service-held () (or ms-lock hc-lock))
 (defun core-service-enter () (atomic (if (and (not core-service-watts) (not (core-service-held))
-    (setup-disarmed) (= (conf-get 'app-to-use) 3)
+    (setup-disarmed) (setup-app-ok) (setup-inputs-released)
     (< (abs (get-rpm)) 50) (< (abs (get-current)) 0.2) (= (get-fault) 0)
     (<= (conf-get 'l-current-max-scale) 0.00001)) {
     (setq core-service-watts (conf-get 'l-watt-max))

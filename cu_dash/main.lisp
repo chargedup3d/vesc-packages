@@ -186,7 +186,7 @@
 (def cfg-mode-dx 0)
 (def cfg-mode-dy 0)
 (def cfg-mode-lock 1.6)
-(def cfg-btn-en true)
+(def cfg-btn-en false)
 (def cfg-btn-up 15)
 (def cfg-btn-dn 16)
 (def cfg-btn-gnd 7)

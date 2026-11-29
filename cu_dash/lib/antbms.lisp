@@ -374,7 +374,13 @@ true
 (if (and cfg-ab-en (not ab-paused)
 (not ab-wrong)
 (> (str-len cfg-ab-mac) 1)) {
-(if (and (not ab-linked) (vb-phone)) {
+; Recover a confirmed native link loss without waiting for data to go stale.
+; A failed state query or a connection in progress must not tear down the link.
+(if (and ab-linked (match (trap (ble-state 1)) ((exit-ok 0) true) (_ false))) {
+    (def ab-linked false)
+    (def ab-state "link lost")
+})
+(if (and (not ab-linked) (not (vb-can-reconnect))) {
 (def ab-state "waiting - VESC Tool connected")
 (sleep 0.5)
 }

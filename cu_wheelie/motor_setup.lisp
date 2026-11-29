@@ -10,8 +10,15 @@
 (def ms-send-t 0) (def ms-original nil) (def ms-other-rest 0.0)
 (def ms-save-native-ok nil)
 (def mw-ready nil) (def mw-active nil) (def mw-amp-cap 0.0)
+(def ms-app 3)
 (def ms-limit-keys '(l-current-max-scale l-watt-max foc-current-kp foc-current-ki foc-motor-r))
-(defun ms-safe () (and (= (conf-get 'app-to-use) 3) (setup-disarmed)
+(defun setup-app-ok () {
+    (var app (conf-get 'app-to-use)) (var mode (conf-get 'adc-ctrl-type))
+    (or (= app 3) (and (or (= app 2) (= app 5)) (or (= mode 1) (= mode 8))))
+})
+(defun setup-inputs-released () (or (= (conf-get 'app-to-use) 3)
+    (and (< (abs (get-adc-decoded 0)) 0.05) (< (abs (get-adc-decoded 1)) 0.05))))
+(defun ms-safe () (and (setup-app-ok) (or (not ms-lock) (= (conf-get 'app-to-use) ms-app)) (setup-disarmed)
     (< (abs (get-rpm)) 50) (< (abs (get-current)) 0.2) (= (get-fault) 0)
     (<= (conf-get 'l-current-max-scale) 0.00001) (<= (conf-get 'l-watt-max) 0.0)))
 (defun ms-hold () (atomic (if ms-lock {
@@ -33,7 +40,8 @@
               ((or (> (secs-since ms-start) (if (>= ms-amps 101) 180.0 75.0))
                    (> (abs (get-rpm)) (if (>= ms-amps 101) 15000 6000))
                    (> (abs (get-current)) (if (>= ms-amps 101) mw-amp-cap (+ ms-amps 3.0))) (!= (get-fault) 0)
-                   (!= (conf-get 'app-to-use) 3)) (ms-cancel 11)))
+                   (!= (conf-get 'app-to-use) ms-app) (not (setup-app-ok))
+                   (not (setup-inputs-released))) (ms-cancel 11)))
     } (if (or (and (or (>= ms-kind 4) (= ms-stage 1) (= ms-stage 6) (= ms-stage 7))
                        (> (secs-since ms-beat) 2.0))
                   (and (= ms-stage 1) (> (secs-since ms-start) 10.0))) (ms-cancel 10)))
@@ -138,7 +146,7 @@
             (setvar 'ms-session session)
             (setvar 'ms-kind (if (and (>= kind 1) (<= kind 5)) kind 0))
             (setvar 'ms-values '(0.0 0.0 0.0 0.0))
-            (if (and (ms-safe) (>= kind 1) (<= kind 5)
+            (if (and (ms-safe) (setup-inputs-released) (>= kind 1) (<= kind 5)
                      ; Passive input/IMU/Values setup must remain usable at low current limits.
                      (or (> kind 1) (and mw-ready (>= amps 101) (<= amps 109))
                          (and (or (= amps 5) (= amps 10))
@@ -149,6 +157,7 @@
                 (atomic {
                     (if (= kind 4) (def im-local-error 0))
                     (if (= kind 5) (setvar 'bs-token -1))
+                    (setq ms-app (conf-get 'app-to-use))
                     (setvar 'ms-kind kind) (setvar 'ms-amps amps)
                     (setvar 'ms-stop 0) (setvar 'ms-error 0) (setvar 'ms-stage 1)
                     (setvar 'ms-values '(0.0 0.0 0.0 0.0)) (setvar 'ms-n 0) (setvar 'ms-pos 0)
@@ -171,7 +180,7 @@
                     (var restored (trap (ms-restore)))
                     (if (and (eq (car restored) 'exit-ok) (not ms-original)) (setvar 'ms-error 0))
                 })
-                (if (or (not ms-lock) (and (ms-safe) (!= ms-error 5))) (atomic {
+                (if (or (not ms-lock) (and (ms-safe) (setup-inputs-released) (!= ms-error 5))) (atomic {
                     (if ms-lock { (set-current 0.0) (if (> ms-stop 0) (set-kill-sw 0)) (app-disable-output 0) })
                     (setvar 'ms-stage 0) (setvar 'ms-lock nil) (setvar 'ms-stop 0) (setvar 'ms-error 0)
                     (if (= ms-kind 4) { (setvar 'ms-kind 0) (def im-local-error 0) (def im-request -1) })

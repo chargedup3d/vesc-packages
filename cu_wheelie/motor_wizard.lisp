@@ -64,6 +64,14 @@
     (conf-set 'l-watt-max (ix base-limits 5))
     (mw-require (= (ext-mw-transaction 1) 1) 5)
     (setq mw-active t)
+    ; Make existing VALUES durable in MC before retiring their EEPROM records.
+    ; Any interruption then boots with the same owner settings. Both banks are
+    ; retired before measurements so fallback cannot resurrect an old cap.
+    (if (bs-overrides-pending) {
+        (mw-require (= (ext-mw-transaction 7) 1) 12)
+        (bs-store '(0 0 0) 0) (bs-store '(0 0 0) 0)
+        (mw-check)
+    })
     (var p (ix mw-profiles (- ms-amps 101)))
     (var freq (ext-mw-transaction 4))
     (var min-i (/ (to-float (ext-mw-transaction 5)) 1000000.0))

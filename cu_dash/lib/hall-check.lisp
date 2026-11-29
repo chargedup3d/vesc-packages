@@ -119,7 +119,7 @@
     ((= hall-status 0) "Choose MANUAL or powered DETECT")
     ((= hall-status 2) "5 min complete - RESET or END")
     ((= hall-status 3) "Sensor port is not set to Halls")
-    ((= hall-status 4) "Requires Neutral / UART-only app")
+    ((= hall-status 4) "Check Neutral, controls and app")
     ((= hall-status 5) "Setup changed - output remains held")
     ((> hall-gaps 0) "Capture gap - RESET and turn slowly")
     ((> hall-jumps 0) "Skipped states - turn slower")

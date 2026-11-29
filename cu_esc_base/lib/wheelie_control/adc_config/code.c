@@ -48,9 +48,9 @@ static lbm_value save(lbm_value *args, lbm_uint count) {
     request(d,&get,1);
     if (!adc_schema(d->reply,d->length)) goto done;
     if (channel == 0) { result=1; goto done; }
-    // UART-only calibration: never change the running application or enable
-    // ADC drive as a side effect of saving one input.
-    if (d->reply[34] != 3) { result=-2; goto done; }
+    // Preserve the selected app; ADC continues decoding while output is held.
+    // Saving an endpoint must neither switch apps nor release that hold.
+    if (d->reply[34] != 2 && d->reply[34] != 3 && d->reply[34] != 5) { result=-2; goto done; }
     for (unsigned i=0;i<ADC_APP_LEN;i++) d->desired[i]=d->reply[i];
     if (!adc_patch(d->desired,ADC_APP_LEN,channel,rest,full)) { result=-3; goto done; }
     if (!idle()) { result=-2; goto done; }

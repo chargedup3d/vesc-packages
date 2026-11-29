@@ -44,6 +44,7 @@ static bool write_verify(mw_data *d,uint8_t *p,unsigned n,bool force_store) {
 // 0 probe, 1 backup, 2 commit verified tuning, 3 restore backup;
 // 4 wizard flux frequency, 5 minimum current in microamps (7.00 schema),
 // 6 accept a verified commit after the Lisp cancellation/session recheck.
+// 7 persist the owner backup before retiring separate VALUES overrides.
 // Backup is
 // retained after any failure so END can retry while motor output stays held.
 static int perform(mw_data *d,int action) {
@@ -57,7 +58,7 @@ static int perform(mw_data *d,int action) {
     uint8_t get=14;request(d,&get,1);
     const mw_schema *s=mw_schema_for(d->reply,d->length);
     if (!s || (d->active && d->schema!=s)) goto done;
-    if (action>=4) {
+    if (action==4 || action==5) {
         if (s!=&schema_7) goto done;
         if (action==4) result=d->reply[237]==1 ? 25000 : 40000;
         else {
@@ -85,7 +86,7 @@ static int perform(mw_data *d,int action) {
     // including throttle/brake calibration, UART selection, and timeout.
     if (!write_verify(d,d->app,s->app_len,false)) { result=-5;goto done; }
     if (action==2) d->committed=true;
-    else { d->active=false;d->committed=false; }
+    else if (action!=7) { d->active=false;d->committed=false; }
     result=1;
 done:
     VESC_IF->commands_unregister_reply_func(reply);d->busy=false;
@@ -108,11 +109,12 @@ static void worker(void *arg) {
 static lbm_value transaction(lbm_value *args,lbm_uint count) {
     if (count!=1 || !VESC_IF->lbm_is_number(args[0])) return VESC_IF->lbm_enc_i(-3);
     mw_data *d=context();int action=VESC_IF->lbm_dec_as_i32(args[0]);
-    if (!d || d->busy || action<0 || action>6) return VESC_IF->lbm_enc_i(-2);
+    if (!d || d->busy || action<0 || action>7) return VESC_IF->lbm_enc_i(-2);
     if (action && !idle()) return VESC_IF->lbm_enc_i(-2);
     if ((action==1 && d->active) || (action>=2 && !d->active)) return VESC_IF->lbm_enc_i(-2);
+    if (action==7 && d->committed) return VESC_IF->lbm_enc_i(-2);
     d->busy=true;
-    if (action==2 || action==3) {
+    if (action==2 || action==3 || action==7) {
         // SET_MCCONF takes the firmware's full flash/configuration call chain.
         // Keep it off the 2 KiB Lisp evaluator stack and let heartbeats run.
         d->action=action;d->motor=VESC_IF->mc_get_motor_thread();

@@ -682,7 +682,7 @@
 ((= a 4) (page-step 1))
 ((= a 5) (page-step -1))
 ((= a 6) (def page 0))
-((= a 7) (def cfg-show-modestrip (not cfg-show-modestrip)))
+((= a 7) (pm-toggle-display))
 ((= a 8) {
 (def sig-left (not sig-left))
 (if sig-left (def sig-right false))

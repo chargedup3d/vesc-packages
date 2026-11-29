@@ -336,4 +336,44 @@
         true
 })
 
+; Verify settings after saving: a sent command is not a persistence acknowledgement.
+(defun cfg-verify () {
+    (var ok (and (= (eeprom-read-i 0) cfg-magic)
+        (= (eeprom-read-i 19) (show-bits))
+        (= (eeprom-read-i 94) (if cfg-vertical 1 0))
+        (= (eeprom-read-i 145) (if cfg-d-en 1 0))
+        (= (eeprom-read-i 149) (if cfg-ab-en 1 0))
+        (= (eeprom-read-i 107) layout-ver)
+        (= (eeprom-read-i 109) (if cfg-vb-en 1 0))
+        (= (eeprom-read-i 148) (if cfg-theme-all 1 0))))
+    (loopforeach k cfg-keys {
+        (var slot (ix k 0))
+        (var val (eval (ix k 2)))
+        ; Bluetooth's boolean is explicitly normalized by cfg-save.
+        (if (!= slot 109)
+            (if (eq (ix k 1) 'f)
+                (if (> (abs (- (eeprom-read-f slot) val)) 0.0001) (setq ok false))
+                (if (!= (eeprom-read-i slot) (if (= (to-i val) -1) cfg-neg1 (to-i val)))
+                    (setq ok false))))
+    })
+    ok
+})
+(defun cfg-ui-save (token) {
+    (var r (trap (atomic { (cfg-save) (cfg-verify) })))
+    (print (str-merge "CUSAVE:" (str-from-n token "%d") ","
+        (if (and (eq (car r) 'exit-ok) (eq (ix r 1) true)) "1" "0")))
+})
+(defun cfg-ui-dump (token) (atomic {
+(print (str-merge "CUCFG:" (str-from-n token "%d") ",0:" (str-from-n cfg-arc-src "%d") "," (str-from-n cfg-arc-min "%.0f") "," (str-from-n cfg-arc-max "%.0f") "," (str-from-n cfg-tl-src "%d") "," (str-from-n cfg-tl-min "%.0f") "," (str-from-n cfg-tl-max "%.0f") "," (str-from-n cfg-tr-src "%d") "," (str-from-n cfg-tr-min "%.0f") "," (str-from-n cfg-tr-max "%.0f") "," (str-from-n cfg-bl-src "%d") "," (str-from-n cfg-bl-min "%.0f") "," (str-from-n cfg-bl-max "%.0f") "," (str-from-n cfg-br-src "%d") "," (str-from-n cfg-br-min "%.0f") "," (str-from-n cfg-br-max "%.0f") "," (str-from-n cfg-bar-src "%d") "," (str-from-n cfg-bar-fill "%d") "," (str-from-n cfg-bar-min "%.0f") "," (str-from-n cfg-bar-max "%.0f") "," (str-from-n cfg-unit-speed "%d")))
+(print (str-merge "CUCFG:" (str-from-n token "%d") ",1:" (str-from-n cfg-unit-temp "%d") "," (str-from-n cfg-unit-dist "%d") "," (str-from-n (show-bits) "%d") "," (str-from-n (if cfg-vertical 1 0) "%d") "," (str-from-n cfg-fs-sm "%d") "," (str-from-n cfg-fs-lg "%d") "," (str-from-n cfg-fs-xl "%d") "," (str-from-n cfg-fs-ring "%d") "," (str-from-n cfg-refresh "%.0f") "," (str-from-n cfg-esc-id "%d") "," (str-from-n cfg-orient "%d") "," (str-from-n cfg-acc-tl "%d") "," (str-from-n cfg-acc-tr "%d") "," (str-from-n cfg-acc-bl "%d") "," (str-from-n cfg-acc-br "%d") "," (str-from-n cfg-acc-arc "%d") "," (str-from-n cfg-c-value "%d") "," (str-from-n cfg-c-unit "%d") "," (str-from-n cfg-m1-mot "%d") "," (str-from-n cfg-m1-bat "%d")))
+(print (str-merge "CUCFG:" (str-from-n token "%d") ",2:" (str-from-n cfg-m2-mot "%d") "," (str-from-n cfg-m2-bat "%d") "," (str-from-n cfg-m3-mot "%d") "," (str-from-n cfg-m3-bat "%d") "," (str-from-n cfg-style "%d") "," (str-from-n cfg-vstyle "%d") "," (str-from-n cfg-icons "%d") "," (str-from-n cfg-lbl-main "%d") "," (str-from-n cfg-lbl-slot "%d") "," (str-from-n cfg-btn-up "%d") "," (str-from-n cfg-btn-dn "%d") "," (str-from-n cfg-btn-3 "%d") "," (str-from-n cfg-btn-up-s "%d") "," (str-from-n cfg-btn-up-l "%d") "," (str-from-n cfg-btn-dn-s "%d") "," (str-from-n cfg-btn-dn-l "%d") "," (str-from-n cfg-btn-3-s "%d") "," (str-from-n cfg-btn-3-l "%d") "," (str-from-n cfg-mode-pos "%d") "," (str-from-n cfg-mode-size "%d")))
+(print (str-merge "CUCFG:" (str-from-n token "%d") ",3:" (str-from-n cfg-mode-dx "%d") "," (str-from-n cfg-mode-dy "%d") "," (str-from-n cfg-esc2-id "%d") "," (str-from-n cfg-chan "%d") "," (str-from-n cfg-status-x "%d") "," (str-from-n cfg-status-y "%d") "," (str-from-n cfg-p2-style "%d") "," (str-from-n cfg-acc-batt "%d") "," (str-from-n cfg-s6-src "%d") "," (str-from-n cfg-s6-min "%.0f") "," (str-from-n cfg-s6-max "%.0f") "," (str-from-n cfg-s7-src "%d") "," (str-from-n cfg-s7-min "%.0f") "," (str-from-n cfg-s7-max "%.0f") "," (str-from-n cfg-s8-src "%d") "," (str-from-n cfg-s8-min "%.0f") "," (str-from-n cfg-s8-max "%.0f") "," (str-from-n cfg-acc-s6 "%d") "," (str-from-n cfg-acc-s7 "%d") "," (str-from-n cfg-acc-s8 "%d")))
+(print (str-merge "CUCFG:" (str-from-n token "%d") ",4:" (str-from-n cfg-bl-day "%.2f") "," (str-from-n cfg-bl-night "%.2f") "," (str-from-n cfg-kid-mph "%.0f") "," (str-from-n cfg-kid-w "%.0f") "," (str-from-n cfg-m1-spd "%d") "," (str-from-n cfg-m2-spd "%d") "," (str-from-n cfg-m3-spd "%d") "," (str-from-n cfg-m1-brk "%d") "," (str-from-n cfg-m2-brk "%d") "," (str-from-n cfg-m3-brk "%d") "," (str-from-n cfg-bl-step "%d") "," (str-from-n cfg-font "%d") "," (str-from-n cfg-bg-col "%d") "," (str-from-n cfg-acc-col "%d") "," (str-from-n cfg-d-mot "%d") "," (str-from-n cfg-d-bat "%d") "," (str-from-n cfg-d-spd "%d") "," (str-from-n cfg-d-brk "%d") "," (str-from-n (if cfg-d-en 1 0) "%d") "," (str-from-n (if cfg-theme-all 1 0) "%d") "," (str-from-n (if cfg-vb-en 1 0) "%d")))
+(print (str-merge "CUCFG:" (str-from-n token "%d") ",5:" (str-from-n cfg-whl-page "%d") "," (str-from-n cfg-btn-gnd "%d") "," (str-from-n cfg-icon-size "%d")))
+true
+(print (str-merge "CUEND:" (str-from-n token "%d") ","
+    (str-from-n (if cfg-status-test 1 0) "%d") ","
+    (str-from-n (if bl-night-on 1 0) "%d")))
+true
+}))
 @const-end

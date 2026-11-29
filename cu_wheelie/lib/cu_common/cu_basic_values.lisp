@@ -18,7 +18,7 @@
     (>= value (if (= field 0) 6 1)) (<= value (ix bs-caps field))
     (or (!= field 0) (= (ext-ms-battery-type) 0))))
 (defun bs-valid (v mask) {
-    (var ok (and (= (length v) 3) (> mask 0) (<= mask 7)))
+    (var ok (and (= (length v) 3) (>= mask 0) (<= mask 7)))
     (looprange i 0 3 (if (!= (bitwise-and mask (shl 1 i)) 0)
         (if (not (bs-field-valid i (ix v i))) (setq ok nil)))) ok
 })
@@ -55,6 +55,26 @@
     (bs-caps-read)
     (setvar 'ms-values (append (bs-current) (list (to-float (ix bs-caps 1)))))
 })
+; A zero-mask record retires overrides after a verified MC save. It remains
+; valid so boot cannot fall back to an older, higher current override.
+(defun bs-store (v mask) {
+    (var target (if (= bs-bank 0) 1 0)) (var at (+ 32 (* target 5)))
+    (var seq (+ 1 (mod bs-generation 65535))) (var packed (bs-pack v mask))
+    (if (not (and (bs-valid v mask) (eeprom-store-i at 0)
+        (eeprom-store-i (+ at 1) seq) (eeprom-store-i (+ at 2) packed)
+        (eeprom-store-i (+ at 3) (bitwise-xor bs-magic (bitwise-xor seq packed)))
+        (eeprom-store-i (+ at 4) (bitwise-xor bs-magic 0xFFFFFF))
+        (eeprom-store-i at bs-magic))) (exit-error 'basic-store-failed))
+    (var back (bs-read-bank target))
+    (if (not (and back (= (ix back 0) seq) (= (ix back 2) mask)
+        (= (bs-pack (ix back 1) (ix back 2)) packed))) (exit-error 'basic-readback-failed))
+    (setvar 'bs-bank target) (setvar 'bs-generation seq)
+    (setvar 'bs-saved v) (setvar 'bs-mask mask) t
+})
+(defun bs-overrides-pending () {
+    (var a (bs-read-bank 0)) (var b (bs-read-bank 1))
+    (or (> bs-mask 0) (and a (> (ix a 2) 0)) (and b (> (ix b 2) 0)))
+})
 ; Action 13: [token: field(2 bits) / serial(6 bits)] [value:u16].
 ; Session is checked by ms-command; echoed token plus actual value identifies ACK.
 (defun bs-save (b) (if (and (= ms-kind 5) (or (= ms-stage 22) (= ms-stage 24)) (= ms-stop 0)) {
@@ -71,19 +91,8 @@
             (setvar 'ms-stage 23) (setvar 'ms-error 0) (ms-hold)
             (var v (map (fn (i) (if (= i field) value (if bs-saved (ix bs-saved i) 0))) '(0 1 2)))
             (var mask (bitwise-or bs-mask (shl 1 field)))
-            (var target (if (= bs-bank 0) 1 0)) (var at (+ 32 (* target 5)))
-            (var seq (+ 1 (mod bs-generation 65535))) (var packed (bs-pack v mask))
             (var result (trap {
-                (if (not (and (eeprom-store-i at 0)
-                    (eeprom-store-i (+ at 1) seq) (eeprom-store-i (+ at 2) packed)
-                    (eeprom-store-i (+ at 3) (bitwise-xor bs-magic (bitwise-xor seq packed)))
-                    (eeprom-store-i (+ at 4) (bitwise-xor bs-magic 0xFFFFFF))
-                    (eeprom-store-i at bs-magic))) (exit-error 'basic-store-failed))
-                (var back (bs-read-bank target))
-                (if (not (and back (= (ix back 0) seq) (= (ix back 2) mask)
-                    (= (bs-pack (ix back 1) (ix back 2)) packed))) (exit-error 'basic-readback-failed))
-                (setvar 'bs-bank target) (setvar 'bs-generation seq)
-                (setvar 'bs-saved v) (setvar 'bs-mask mask)
+                (bs-store v mask)
                 ; Do not reapply any previously saved field during this command.
                 (if (not (bs-apply v (shl 1 field))) (exit-error 'basic-apply-failed)) t
             }))

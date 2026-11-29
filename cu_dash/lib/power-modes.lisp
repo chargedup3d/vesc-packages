@@ -7,6 +7,9 @@
 (def pm-pending 0) (def pm-sent 0) (def pm-heard 0) (def pm-query 0)
 (def pm-read-retries 0)
 (def pm-note "Read the package")
+; QML and touch share one editor. Stop polling when the phone page closes.
+(def pm-ui-heard 0) (def pm-ui-rev 0) (def pm-ui-snapshot nil)
+(defun pm-active () (or pm-open (and (> pm-ui-heard 0) (< (secs-since pm-ui-heard) 4.0))))
 (defun pm-context () (cond
     ((link-carries) (list 1 link-mac cfg-esc-id link-on-t0))
     ((and cfg-vb-en vb-linked (not vb-stale) (< (secs-since vb-last) 2.0))
@@ -32,9 +35,13 @@
     (pm-request nil)
 })
 (defun pm-open-page () {
-    (def quick-open t) (def pm-open t) (def pm-mode 0) (def pm-field 0) (pm-read)
+    ; Preserve the live phone editor's selected mode and unsaved draft.
+    (if (not (and (> pm-ui-heard 0) (< (secs-since pm-ui-heard) 4.0))) {
+        (def pm-mode 0) (def pm-field 0) (pm-read)
+    })
+    (def quick-open t) (def pm-open t)
 })
-(defun pm-receive (b off via) (if (and pm-open (> pm-pending 0) pm-owner
+(defun pm-receive (b off via) (if (and (pm-active) (> pm-pending 0) pm-owner
     (= via (ix pm-owner 0)) (eq pm-owner (pm-context)) (< (secs-since pm-sent) 2.0)
     (>= (buflen b) (+ off 8)) (= (bufget-u8 b off) 0x57)
     (= (bufget-u8 b (+ off 1)) 0xB0) (= (bufget-u8 b (+ off 2)) pm-token)
@@ -70,14 +77,10 @@
     (def pm-note "Save or Reload first")
     { (def pm-field field) (pm-read) }))
 (defun pm-step (direction) {
-    (var delta (* direction 100))
-    (if (and (= pm-field 4) (= cfg-unit-speed 0)) {
-        ; Step the displayed hundredths of MPH, then round once to 0.01 KPH.
-        ; Repeated +1 MPH presses must not accumulate a rounded 1.61 KPH step.
-        (var mph100 (to-i (+ 0.5 (/ (* (to-float pm-value) 100.0) 160.9344))))
-        (setq delta (- (to-i (+ 0.5 (* (+ mph100 (* direction 100)) 1.609344))) pm-value))
-    })
-    (pm-adjust delta)
+    ; Match QML: step canonical 0.01 km/h units, never rounded MPH text.
+    ; Opposite steps must return to the exact saved limit.
+    (pm-adjust (* direction (if (and (= pm-field 4) (= cfg-unit-speed 0))
+        (to-i (+ 0.5 160.9344)) 100)))
 })
 (defun pm-value-text () (cond
     ((< pm-current 0) "--")
@@ -87,13 +90,18 @@
             (if (= cfg-unit-speed 0) 160.9344 100.0)) "%.2f")
         (if (= cfg-unit-speed 0) " MPH" " KPH")))))
 (defun pm-save () (cond
-    ((or (not (pm-live)) (> pm-pending 0)) (def pm-note "Wait for package / Reload"))
+    ((or (not (pm-live)) (= pm-pending 2)) (def pm-note "Wait for package / Reload"))
     ((not pm-dirty) nil)
     ((!= pm-current pm-base) (def pm-note "Changed elsewhere / Reload"))
     ((or (!= cfg-mode 0) (> (abs d-speed) 0.5) (setup-locked) (hall-locked))
         (def pm-note "Stop and select Neutral"))
-    (t { (def pm-note "Saving / reading back...") (pm-request t) })))
-(defun pm-tick () (if pm-open {
+    (t {
+        ; A fresh checked save may supersede a background read. The new token
+        ; rejects its late reply; the controller still checks the expected base.
+        (def pm-pending 0)
+        (def pm-note "Saving / reading back...") (pm-request t)
+    })))
+(defun pm-tick () (if (pm-active) {
     (cond
         ((not (eq pm-owner (pm-context))) {
             (def pm-pending 0) (def pm-heard 0) (def pm-current -1)
@@ -112,6 +120,48 @@
             })
         })
         ((and (= pm-pending 0) (> pm-heard 0) (> (secs-since pm-query) 2.0)) (pm-request nil)))
+}))
+; The screen QML uses this editor too. It never writes cfg-m*-* fallback
+; values for a package controller. Revisions protect queued phone commands
+; from changing a different mode, route, or draft selected on the screen.
+(defun pm-ui-sync () {
+(var state (list (pm-context) pm-owner pm-mode pm-field pm-current pm-value
+pm-base pm-dirty cfg-unit-speed))
+(if (not-eq state pm-ui-snapshot) {
+(def pm-ui-snapshot state) (def pm-ui-rev (+ pm-ui-rev 1))
+})
+})
+(defun pm-ui-status () {
+(pm-ui-sync)
+(print (str-merge "PMUI:" (str-from-n pm-ui-rev "%d") ","
+(str-from-n pm-mode "%d") "," (str-from-n pm-field "%d") ","
+(str-from-n pm-current "%d") "," (str-from-n pm-value "%d") ","
+(str-from-n pm-base "%d") "," (str-from-n (if pm-dirty 1 0) "%d") ","
+(str-from-n pm-pending "%d") "," (str-from-n (if (pm-live) 1 0) "%d") ","
+(str-from-n cfg-unit-speed "%d") ";" pm-note))
+})
+(defun pm-ui-poll () (atomic {
+(var active (pm-active)) (def pm-ui-heard (systime))
+(if (and (not active) (not pm-dirty) (!= pm-pending 2)) (pm-read))
+(pm-ui-status)
+}))
+(defun pm-ui-command (revision action value) (atomic {
+(pm-ui-sync)
+(cond
+((or (<= pm-ui-heard 0) (>= (secs-since pm-ui-heard) 4.0))
+(def pm-note "Editor expired / Reload"))
+((!= revision pm-ui-rev) (def pm-note "Changed elsewhere / Reload"))
+((= action 0) (if (= pm-pending 2) (def pm-note "Waiting for save readback") (pm-read)))
+((= pm-pending 2) (def pm-note "Waiting for save readback"))
+((= action 1) (if (and (member value '(0 1 2)) (not pm-dirty))
+{ (def pm-mode value) (pm-read) } (def pm-note "Save or Reload first")))
+((= action 2) (if (member value '(0 4)) (pm-select-field value)))
+((or (= action 3) (= action 5)) (if (and (pm-live) (>= value (if (= pm-field 4) 100 0))
+(<= value (if (= pm-field 4) 25000 10000)) (= value (to-i value)))
+{ (pm-adjust (- value pm-value)) (if (= action 5) (pm-save)) }
+(def pm-note "Invalid value / Reload")))
+((= action 4) (pm-save)))
+(pm-ui-status)
 }))
 (defun pm-button (x y w h label color) {
     (rbox x y w h 8 color)
