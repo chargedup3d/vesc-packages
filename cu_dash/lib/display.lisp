@@ -1,13 +1,12 @@
 ;! Display setup, framebuffer and page transitions.
-; lib/display.lisp - JC3248W535C panel driver
-; verified: AXS15231B QSPI, vendor init required, backlight GPIO1,
-; orientation 3 = 480x320, panel swaps GREEN/BLUE, full-frame blit only.
+; lib/display.lisp - CUP-3.5 panel driver
+; orientation 3 = 480x320, full-frame blit only.
 
 @const-start
 (def disp-w 480)
 (def disp-h 320)
 
-; The current AXS15231B driver needs no correction, so this is identity.
+; The current panel driver needs no correction, so this is identity.
 ; Earlier builds read rgb565 buffers back with the opposite byte order to the
 ; one they wrote and also swapped red and blue; the compensating transforms
 ; are written out in the porting guide if you meet that. Worth knowing: a
@@ -497,7 +496,7 @@
 ; stray pixels where the curve meets the straight edge, and the label was
 ; smoothed against the screen's background rather than the chip, so its edge
 ; pixels came out in the wrong colour - the chip looked low resolution next to
-; everything else (Jeremy, 2026-10-24). So the chip is built once into an image
+; everything else. So the chip is built once into an image
 ; of its own: corners shaded by how much of each pixel the curve covers, the
 ; label smoothed from the chip's colour to its own. It is copied to the frame
 ; and only built again when something on it changes.
@@ -558,7 +557,7 @@
                         (var tx (- (/ sz 2) (/ w 2)))
                         (var ty (- sz (/ sz 4)))
                         ; The advance width and a fixed baseline put the digit a few
-                        ; pixels off centre (Jeremy, 2026-10-24). Draw it once on a
+                        ; pixels off centre. Draw it once on a
                         ; scratch image, find where its ink is, and move it by the
                         ; difference.
                         (var probe (img-buffer 'rgb565 sz sz))

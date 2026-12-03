@@ -2,7 +2,7 @@
 ;! LSM6DS3TR-C driver.
 ; drv_lsm6ds3trc.lisp - ST LSM6DS3TR-C driver (production IMU, imu_type 2)
 ; --------------------------------------------------------------------------
-; Bench-checked 2026-10-15 on the Express Open rev C (on-board TR-C at 0x6A):
+; Checked on the IMU board (on-board TR-C at 0x6A):
 ; WHO_AM_I 0x6A, CTRL1_XL/CTRL2_G/CTRL3_C read back 0x54/0x58/0x44, accel
 ; ~1 g at rest, loop 198 Hz. Scale factors are from the datasheet tables.
 ; Address 0x6A (SA0 low) or 0x6B (SA0 high), WHO_AM_I reg 0x0F = 0x6A.

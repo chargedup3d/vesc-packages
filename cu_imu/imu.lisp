@@ -36,12 +36,12 @@
 
 @const-start
 
-(def cu-version "0.6.7-fresh1")
-(def build-id "imu-0.6.7-fresh1")   ; what the flasher checks it is running
+(def cu-version cu-package-version)
+(def build-id (str-merge "imu-" cu-package-version))   ; what the flasher checks it is running
 
 
 ; ---- Settings (persisted) ----
-; Express Open rev C hardware (fixed by the PCB, not settings):
+; IMU board hardware (fixed by the board, not settings):
 ;   on-board LSM6DS3TR-C at 0x6A, I2C SDA GPIO7 / SCL GPIO6, 400 kHz, tail light data GPIO5
 (def imu-type  2)      ; kept in EEPROM/messages for layout compatibility only
 (def sda-pin   7)
@@ -738,8 +738,8 @@
                       ((= sect 4) (+ (* up 65536) mx))
                       (t (+ (* mx 65536) dn)))))))
 
-; ---- Thermal dimming: the ESP32-C3 die temperature (chip-temp, from the
-; Express Open firmware) scales every tail light brightness. Full brightness
+; ---- Thermal dimming: the chip's die temperature (chip-temp, from the
+; board's firmware) scales every tail light brightness. Full brightness
 ; up to tl-tstart, then down to 25% at tl-tstart + 15 degC. Never fully dark:
 ; brake and hazard must stay visible.
 (def chip-t -100.0)     ; filtered die temperature, -100 = unknown

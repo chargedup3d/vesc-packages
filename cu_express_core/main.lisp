@@ -119,10 +119,10 @@
     (def cfg-io-en false) (def cfg-walk-en false)
     (express-config-load)
     (core-start)
-    (print "CU Express Core v1 running")
+    (print (str-merge "CU Express Core " cu-package-version " running"))
 })
 @const-end
-(def build-id "express-link-v1")
+(def build-id (str-merge "express-core-" cu-package-version))
 (def core-role 1) (def core-prio 25) (def core-inputs 0)
 (def express-boot-settings '(1 6 0 0 1))
 (main)

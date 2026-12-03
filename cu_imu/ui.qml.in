@@ -311,7 +311,7 @@ Item {
         var buffer = new ArrayBuffer(36)
         var dv = new DataView(buffer)
         dv.setUint8(0, 2)
-        // bytes 1-4 (chip, SDA, SCL, I2C speed) are fixed by the Express Open PCB
+        // bytes 1-4 (chip, SDA, SCL, I2C speed) are fixed by the IMU board
         dv.setUint8(1, 2)
         dv.setUint8(2, 7)
         dv.setUint8(3, 6)

@@ -8,10 +8,9 @@ Item {
     property bool pkgQmlIsFullscreen: false
     property string pkgOutput: "cu_esc_base.vescpkg"
 
-    // This package uses the firmware 7 Lisp/native API. Cart telemetry
-    // remains available on stock 6.00 without this package.
+    // The entry point selects a version-specific runtime before loading helpers.
     function isCompatible (fwRxParams) {
         var hwType = fwRxParams.hwTypeStr().toLowerCase();
-        return hwType == "vesc" && fwRxParams.major == 7 && fwRxParams.minor == 0
+        return hwType == "vesc" && (fwRxParams.major == 6 || fwRxParams.major == 7) && fwRxParams.minor == 0
     }
 }

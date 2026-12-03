@@ -1,8 +1,64 @@
 # Package changes
 
+## 1.3
+
+All seven packages move to version 1.3. Each package's build ID now follows
+its `version` file.
+
+### CU Core ESC 1.3
+
+- Supports controller firmware 6.00 as well as 7.00; the package detects the
+  firmware and loads the matching runtime. On 6.00 it provides Power Modes,
+  saved limits, Neutral, Reverse and kids limits. Motor Wizard, calibration,
+  VALUES and cruise still require 7.00.
+
+### CU Dash 1.3
+
+- Forgetting the paired controller in VESC Tool now ends the Bluetooth link
+  right away instead of at the next restart.
+- The controller package is no longer reported as present in the first
+  seconds after power-up, before it has answered.
+- Motor setup and Hall check keep running after a single failed step.
+- The battery connects sooner after power-up, and looking for it no longer holds
+  up the controller. The two Bluetooth links and the device lists take turns
+  instead of stopping each other's search.
+- After the controller's Bluetooth drops, speed is back in about 11 seconds
+  instead of 20.
+- The Bluetooth code runs from flash, which frees more than half of the screen's
+  working memory that was in use.
+- The device lists no longer miss a controller or BMS because the screen was
+  searching for another one at the same time.
+- The BMS list always includes the BMS the screen was just reading.
+- A BMS connected through a CU link board now fills in the Cells and charging
+  pages. Update the link board to 1.3 as well.
+- The Dual, upright Moto and upright Scoobi layouts show the BMS charge like
+  every other layout.
+- Fault names match the VESC firmware's fault codes and fit the fault
+  box, so an overcurrent fault no longer shows as "FAULT 4".
+- A reading with no data shows `--` in the large centre number too, with its
+  ring or meter empty.
+- The upright Tacho layout uses the same mode colours as the other layouts.
+- Leaving the BMS list without choosing one no longer leaves BMS switched on.
+- Regenerative braking no longer brings up the charging page while riding. The
+  page waits until the vehicle has been stopped for 20 seconds.
+
+### CU Express Link, CU IMU and CU IO Link 1.3
+
+- Power Modes can be read and edited through these links.
+- CU IO Link sends motor setup and Hall check commands to the controller.
+
+### All link packages 1.3
+
+- Walk assist lets the motor coast when it ends instead of braking.
+- The four link packages share one identical `cu_link_core.lisp`.
+- Current from an ANT BMS read by a link board now has the direction VESC Tool
+  expects; charging was shown as discharging.
+
+## 1.2
+
 All seven packages use version 1.2 for this release.
 
-## CU Dash 1.2
+### CU Dash 1.2
 
 - Power Modes in VESC Tool and on the touchscreen share the controller's saved
   power and speed limits. Saves wait for readback, and edits made elsewhere
@@ -17,7 +73,7 @@ All seven packages use version 1.2 for this release.
 - ANT reconnects after a confirmed link loss. On compatible screen firmware it
   can reconnect while VESC Tool remains connected to the screen.
 
-## CU Core ESC 1.2 and CU Wheelie 1.2
+### CU Core ESC 1.2 and CU Wheelie 1.2
 
 - Motor Wizard and calibration retain UART-only, ADC, or ADC + UART application
   settings. ADC setup supports Current and Current No Reverse Brake ADC2.

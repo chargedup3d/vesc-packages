@@ -100,7 +100,7 @@
             { (def hall-pending -1) (def hall-note 2) })
     })
 })
-(defun hall-loop () (loopwhile t { (hall-tick) (sleep 0.2) }))
+(defun hall-loop () (loopwhile t { (trap (hall-tick)) (sleep 0.2) }))
 (defun hall-both (i) (= (bitwise-and (shr hall-seen (* i 2)) 3) 3))
 (defun hall-state-n () {
     (var n 0) (looprange i 0 8 (if (!= 0 (bitwise-and hall-states (shl 1 i))) (setq n (+ n 1)))) n

@@ -12,7 +12,7 @@
     ("What does Cart Mode do?"
         "Cart Mode hides CU Wheelie and bike-only setup and actions. It keeps controller readings and selects the Cart theme by default. You can choose another theme without turning Cart Mode off.")
     ("How do I change themes?"
-        "Connect the screen to VESC Tool and open the CU Dash package settings. Choose a layout under Layout or change colours under Appearance. Cart Mode stays on when you change the look.")
+        "Connect the screen to VESC Tool and open the CU Dash package settings. Choose a preset on Dash page or change colours in Hardware under Appearance. Cart Mode stays on when you change the look.")
     ("Why is the screen dim?"
         "Hold the dashboard to open Quick Settings and tap BRIGHTER. Day and night brightness are saved separately. If NIGHT is shown you are adjusting the night level. The screen remembers your brightness after restart.")
 ))

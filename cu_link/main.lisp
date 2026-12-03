@@ -47,7 +47,7 @@
     (print (str-merge "Express Link running, build " build-id))
 })
 @const-end
-(def build-id "link-1.2.0-rc1")
+(def build-id (str-merge "link-" cu-package-version))
 ; IO Link has priority 20; Express T 25; IMU 30. One bridge at a time.
 (def core-role 1) (def core-prio 25) (def core-inputs 0)
 (def lt-fixed-pin -1) (def ax-pin -1) (def lt-idle-rainbow true)

@@ -10,7 +10,7 @@ Get the [CUP-3.5 screen from Charged Up 3D](https://chargedup3d.com/products/bik
 | Package | Install on |
 | --- | --- |
 | [CU Express Core](cu_express_core/README.md) | Stock VESC Express T 7.00; CAN wired |
-| [CU Core ESC](cu_esc_base/README.md) | VESC motor controller 7.00 |
+| [CU Core ESC](cu_esc_base/README.md) | VESC motor controller 6.00 or 7.00; automatic selection |
 | [CU Dash](cu_dash/README.md) | CUP-3.5 with compatible Charged Up native firmware and enlarged Lisp partition |
 | [CU Wheelie](cu_wheelie/README.md) | VESC motor controller 7.00 plus supported controls and IMU |
 | [CU IMU](cu_imu/README.md) | Express IMU hardware and Charged Up Express IMU firmware |
@@ -36,10 +36,11 @@ Dash updates a CUP-3.5 screen with Charged Up screen firmware and the enlarged
 Lisp partition already installed. Express Link, IO Link and CU IMU require
 their matching Charged Up firmware; use Express Core for a stock Express T.
 
-CU Core ESC and CU Wheelie require controller firmware **7.00**. The screen can
-read standard VESC data from a Flipsky 75100 on **6.00 or 7.00** without either
-package. Setup and mode editing depend on the installed controller and link
-versions.
+CU Core ESC supports Power Modes on controller firmware **6.00 and 7.00**.
+Its Motor Wizard, calibration, VALUES and cruise services require **7.00**.
+CU Wheelie requires **7.00**. The screen can read standard VESC data from a
+Flipsky 75100 on **6.00 or 7.00** without either package. Setup and mode editing
+depend on the installed controller and link versions.
 
 ## Install
 
@@ -79,8 +80,8 @@ The package page shows the version; the description includes the build date
 and Git commit when built from a checkout. Edit the `.in` files and `README.md`,
 not their generated copies. Set `SOURCE_DATE_EPOCH` for a repeatable build date.
 
-Device build IDs used by the app and flasher are separate from the package
-release version.
+Each package's build ID (shown at boot, in the app and over the REPL) is made
+from the same `version` file.
 
 See [CHANGES.md](CHANGES.md) for package changes. Screen packages use the native
 firmware already installed on the screen; installing a package does not replace it.

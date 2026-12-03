@@ -22,6 +22,8 @@
 ; with CRC-16/CCITT, polynomial 0x1021, initial value 0.
 ; ===========================================================================
 
+; In flash like the rest of the program: in the heap this took a third of it.
+@const-start
 (def cfg-vb-en false)          ; read a VESC over BLE rather than the link
 (def cfg-vb-mac "")
 (def vb-h-write -1)
@@ -77,6 +79,11 @@
 ; try (see the Vesc thread). nil until the first, so a power up never waits.
 (def vb-drop-t nil)
 (def vb-rest-w 5.0)
+; Rest after a link is lost. It was 15 s, for a module that took a connection
+; made 1 to 3 s after a drop and then sent nothing. Bench, 2026-12-02, 12 drops
+; at each of 4, 5, 6, 8 and 15 s: all came back, none silent, data after 11 s at
+; 6 and 20 s at 15. A link that does come up silent puts it back to 15.
+(def vb-lost-w 6.0)
 (defun vb-drop () {
     (def vb-poll-pending false)
     (if (> (car (cdr (trap (ble-state)))) 1) {
@@ -211,7 +218,7 @@
 (def esc-ever false)
 (def esc-sync false)    ; the controller has confirmed this dash's mode, see esc-status
 (def esc-mode-raw -9)   ; the mode dash_esc last reported, its numbering
-(defun esc-present () (or esc-ever (< (secs-since esc-seen) 5.0)))
+(defun esc-present () (or esc-ever (and (!= esc-seen 0) (< (secs-since esc-seen) 5.0))))
 
 ; dash_esc's SID 25: the mode the controller is actually applying and its
 ; two servicing states. Reached two ways - mirrored as custom app data over
@@ -415,6 +422,7 @@
                     (vb-drop)
                     (def vb-linked false)
                     (def vb-min-w 15)
+                    (def vb-lost-w 15.0)
                     (vb-wait)
             })
             (t nil))
@@ -580,6 +588,28 @@
         ((exit-ok (? s)) (or (= s 2) (= s 3)))
         (_ false)))
 
+; One scanner, three users: this link, the battery's (antbms.lisp) and the lists
+; a person picks from. Starting a scan empties the results and stopping one
+; stops it for everybody, so the battery sat out eight seconds of a scan the
+; controller had ended, and either link could empty a list being made (bench,
+; 2026-12-02: battery data 11 to 50 s after power-up, controller always 7).
+; scan-gen counts scans ended here, so a link still looking knows to start
+; another; while a list is being made (ble-hold) both links keep off.
+(def scan-gen 0)
+(def ble-hold false) (def ble-hold-t 0)
+(defun ble-hold-on () { (def ble-hold-t (systime)) (def ble-hold true) })
+(defun ble-held () (and ble-hold (< (secs-since ble-hold-t) 11.0)))
+(defun ble-hold-wait () (loopwhile (ble-held) (sleep 0.3)))
+(defun scan-end () (if (not (ble-held)) {
+        (trap (ble-scan-stop))
+        (def scan-gen (+ scan-gen 1))
+}))
+; Seconds since any scan heard this address; nil on firmware without the call.
+(defun ble-heard (mac secs)
+    (match (trap (ble-seen-ago mac))
+        ((exit-ok (? a)) (and (>= a 0.0) (< a secs)))
+        (_ false)))
+
 (defun ble-wait-other (li) {
         (var n 0)
         (loopwhile (and (< n 28) (ble-link-busy li)) {
@@ -597,8 +627,11 @@
         (var watch (and (or (> vb-backoff 0) (vb-phone)) (vb-gentle true)))
         (def vb-state (if watch "watching for controller" "scanning"))
         (def vb-refused false)
+        (ble-hold-wait)
         (vb-drop)
+        (ble-wait-other 1)   ; no scan starts under a connect
         (trap (ble-scan-start 5))
+        (var gen scan-gen)
         ; Stop as soon as the wanted address turns up rather than sitting out
         ; the whole window. It matters where the display is powered from the
         ; controller's servo connector: both come up together, the controller
@@ -607,15 +640,31 @@
         ; and a half seconds of somebody looking at a screen with no numbers.
         (var n 0)
         (var found false)
-        (loopwhile (and (not found) (< n (if watch 13 14))) {
+        (loopwhile (and (not found) (not (ble-held)) (< n (if watch 13 14))) {
                 (sleep 0.4)
-                (setq found (vb-seen))
+                (setq found (or (vb-seen) (ble-heard cfg-vb-mac 1.0)))
+                ; the battery's link ended the scan: go on with one of our own
+                (if (and (not found) (!= gen scan-gen)) {
+                        (ble-wait-other 1)
+                        (trap (ble-scan-start 5))
+                        (setq gen scan-gen)
+                })
                 (setq n (+ n 1))
         })
-        (trap (ble-scan-stop))
+        ; Scanning drops to a tenth of the time once a controller is connected,
+        ; and a battery is easily missed then. So a battery still to be found
+        ; gets up to 1.2 s more of this full scan.
+        (if (and found (not watch)) {
+                (var k 0)
+                (loopwhile (and (< k 3) (ab-wanted) (not (ab-direct)) (not (ble-heard cfg-ab-mac 5.0))) {
+                        (sleep 0.4)
+                        (setq k (+ k 1))
+                })
+        })
+        (scan-end)
         (if watch (vb-gentle nil))
         (sleep 0.3)
-        (if (not (vb-seen)) {
+        (if (not (or (vb-seen) (and found (ble-heard cfg-vb-mac 10.0)))) {
                 (def vb-state "not advertising")
                 false
         } (if (vb-is-display (vb-seen-name)) {
@@ -930,7 +979,7 @@
                                                                 (def vb-stale false)
                                                                 (def vb-state "link lost")
                                                                 (def vb-drop-t (systime))
-                                                                (def vb-rest-w 15.0)
+                                                                (def vb-rest-w vb-lost-w)
                                                         })
                                                         ; and five seconds after
                                                         ; letting one go on purpose
@@ -1055,6 +1104,7 @@
 ; address never has to be typed by hand.
 (defun vb-list () {
         ; a connected peer stops advertising, so let go before looking
+        (ble-hold-on)
         (vb-drop)
         (sleep 0.5)
         (trap (ble-scan-start 5))
@@ -1065,6 +1115,7 @@
                 (loopforeach d (car (cdr (trap (ble-scan-list))))
                     (setq s (str-merge s (ix d 0) "," (ix d 1) ","
                                        (str-from-n (ix d 2) "%d") ";")))
+                (def ble-hold false)
                 (print s)
         }))
         true
@@ -1153,6 +1204,18 @@
         })
 })
 
+; Forget clears the live address too, so the link stops now, not at reboot.
+(defun vb-forget () {
+        (def cfg-vb-mac "")
+        (eeprom-store-i 110 0)
+        (eeprom-store-i 111 0)
+        (def vb-wrong false)
+        (def vb-nocon false)
+        (def vb-fails 0)
+        (vb-drop)
+        true
+})
+
 (defun vb-raw () { (def vb-dump true) true })
 
 (defun vb-info () (print (list "vesc-ble" vb-state "frames" vb-frames
@@ -1173,3 +1236,4 @@
         }))
         true
 })
+@const-end

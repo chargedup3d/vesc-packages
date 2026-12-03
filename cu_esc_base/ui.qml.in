@@ -148,7 +148,7 @@ Item {
             }
             var k = str.indexOf("base")
             if (k < 0) return
-            var p = str.substring(k + 5).replace(/[()]/g, " ").replace(/[fiu]32/g, "").trim().split(/\s+/)
+            var p = str.substring(k + 5).replace(/[(){}]/g, " ").replace(/[fiu]32/g, "").trim().split(/\s+/)
             if (p.length < 6) return
             if (!isFinite(Number(p[1])) || Number(p[1]) < 0 || Number(p[1]) > 4 ||
                     !isFinite(parseFloat(p[4])) || !isFinite(parseFloat(p[5]))) return

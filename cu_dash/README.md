@@ -24,9 +24,9 @@ bus. Use CU Express Core for a stock Express T. CU Express Link, CU IO Link
 and CU IMU boards use their matching packages.
 
 Standard VESC telemetry works without a controller package, including the
-Flipsky 75100 on firmware 6.00 and 7.00. Power-mode editing and Motor Wizard
-require CU Core ESC or CU Wheelie on a controller running 7.00. Available setup
-options depend on the controller package and connection.
+Flipsky 75100 on firmware 6.00 and 7.00. Power-mode editing needs CU Core ESC
+(firmware 6.00 or 7.00) or CU Wheelie (7.00). Motor Wizard needs either package
+on 7.00. Available setup options depend on the controller package and connection.
 
 ## Cart mode and themes
 
@@ -65,6 +65,12 @@ can turn the motor: secure it, keep clear and wait for **END** before leaving
 setup.
 
 Tap the help button at the bottom right for common connection and setup questions.
+
+If the screen finds the controller's Bluetooth but shows no data, check the
+controller's UART settings in VESC Tool. Controllers with Bluetooth built into
+the board, such as the Flipsky 75100 V2, connect it to the permanent UART:
+turn on the permanent UART setting in VESC Tool's **App Settings** and write
+the app configuration. A firmware update or settings restore can turn it off.
 
 Font credits and license notices are in `FONT-NOTICES.txt`.
 

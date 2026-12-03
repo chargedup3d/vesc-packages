@@ -569,7 +569,7 @@ Item {
                           "back when it is off); anything else happens as it switches " +
                           "on. Two buttons on left and right signal: both together are " +
                           "hazards. Everything works with no display; '(display)' ones " +
-                          "need one paired. Modes need Dash ESC on the controller, or a " +
+                          "need one paired. Modes need CU Core ESC on the controller, or a " +
                           "display paired once so the link has learned its limits. " +
                           "Press SAVE to keep changes."
                 }

@@ -726,6 +726,14 @@
         (free b)
 })
 
+; Release with current 0 (CAN SET_CURRENT): the motor coasts. Duty 0 would brake.
+(defun walk-stop () {
+        (var b (bufcreate 4))
+        (bufset-i32 b 0 0)
+        (trap (can-send-eid (bitwise-or cfg-esc-id (shl 1 8)) b))
+        (free b)
+})
+
 (defun walk-thread () (loopwhile t {
         (var live (and (not su-held) cfg-walk-en (> walk-req 0) (< (secs-since walk-req) 0.4)))
         ; The display starts it only below walking pace and lets go 4 km/h
@@ -755,11 +763,11 @@
                 (if (> walk-duty cfg-walk-duty) (setq walk-duty cfg-walk-duty))
                 (walk-send walk-duty)
         } {
-                ; one zero on the way down, then nothing until asked again
+                ; one release on the way down, then nothing until asked again
                 (if (> walk-duty 0.0) {
                         (setq walk-duty 0.0)
-                        (walk-send 0.0)
-                        (walk-send 0.0)
+                        (walk-stop)
+                        (walk-stop)
                         (print "walk released")
                 })
         })
@@ -1275,7 +1283,8 @@
 ; ---------------------------------------------------------------------------
 ; BMS frame 0xCB - cells and pack detail, sent slower than telemetry
 ;  0 magic  1 ncells  2 i16 packI x10  4 i16 tmax x10  6 i16 tmin x10
-;  8 u16 soc x1000  10 u16 ah-cnt x10  12 u16 ah-full x10  14 u8 flags
+;  8 u16 soc x1000  10 u16 ah-cnt x10  12 u16 ah charged in total x10
+; 14 u8 flags: 1 charging, 128 current is positive out of the pack (1.3 on)
 ; 16.. u16 cell mV
 ; ---------------------------------------------------------------------------
 (defun send-bms () {
@@ -1293,7 +1302,7 @@
                 (bufset-u16 b 8 (to-i (* (get-bms-val 'bms-soc) 1000.0)))
                 (bufset-u16 b 10 (to-i (* (get-bms-val 'bms-ah-cnt) 10.0)))
                 (bufset-u16 b 12 (to-i (* (get-bms-val 'bms-ah-cnt-chg-total) 10.0)))
-                (bufset-u8  b 14 (if (> cur 0.5) 1 0))
+                (bufset-u8  b 14 (if (< cur -0.2) 129 128))
                 (looprange i 0 nc
                     (bufset-u16 b (+ 16 (* i 2))
                         (to-i (* (get-bms-val 'bms-v-cell i) 1000.0))))

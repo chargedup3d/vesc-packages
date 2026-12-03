@@ -8,8 +8,7 @@ Item {
     property bool pkgQmlIsFullscreen: false
     property string pkgOutput: "cu_imu.vescpkg"
 
-    // Only for the Express Open board running Express IMU firmware
-    // (on-board LSM6DS3TR-C, tail light on GPIO5)
+    // Only for the Charged Up IMU board running its matching firmware
     function isCompatible (fwRxParams) {
         return fwRxParams.hw === "Express IMU";
     }

@@ -56,6 +56,7 @@
         (def ble-top 0)
         (def ble-msg (if (= ble-target 1) "looking for a BMS"
                                           "looking for controllers"))
+        (ble-hold-on)
         (spawn (fn () {
                 ; A connected peer stops advertising, so let go before
                 ; looking - both links, because the pack is on link 1 and a
@@ -65,10 +66,13 @@
                 (trap (ble-disconnect))
                 (trap (ble-disconnect 1))
                 (sleep 0.4)
-                (var ok (trap (ble-scan-start 5)))
-                (sleep 5.2)
+                ; a battery advertises slowly, and only a moment after being let go
+                (var secs (if (= ble-target 1) 8 5))
+                (var ok (trap (ble-scan-start secs)))
+                (sleep (+ secs 0.2))
                 (trap (ble-scan-stop))
                 (var got (car (cdr (trap (ble-scan-list)))))
+                (def ble-hold false)
                 (if (eq (car ok) 'exit-error) {
                         (def ble-msg "this display has no Bluetooth build")
                         (def ble-items nil)
@@ -88,6 +92,14 @@
                                                           (ble-named a)))
                                                   got)))))
                         (if (eq ble-items nil) (def ble-items got))
+                        ; The pack this display was reading a moment ago belongs
+                        ; on the list even when the scan missed it: it takes a
+                        ; few seconds to advertise again after being let go,
+                        ; and was missed two times in six (bench, 2026-12-02).
+                        (if (and (= ble-target 1) (> (str-len cfg-ab-mac) 16)
+                                 (not (ble-saw-saved)) (> ab-last 0)
+                                 (< (secs-since ab-last) 60.0))
+                            (def ble-items (cons (list cfg-ab-mac "YOUR BMS" 0) ble-items)))
                         ; choosing a controller: other displays are not one,
                         ; and picking one is how a dash ends up paired to the
                         ; display beside it on a bench (see vb-is-display)
@@ -152,7 +164,15 @@
         (ble-scan)
 })
 
-(defun ble-close () { (def ble-pick false) (def ble-items nil) (def ble-top 0) })
+(defun ble-close () {
+        (def ble-pick false) (def ble-items nil) (def ble-top 0)
+        ; Quick Settings turns the BMS on before this list opens. Leaving it
+        ; without choosing a pack must not leave BMS ON with nothing to read.
+        (if (and cfg-ab-en (< (str-len cfg-ab-mac) 17)) {
+                (def cfg-ab-en false)
+                (eeprom-store-i 149 0)
+        })
+})
 
 ; A vertical swipe moves the window. The picker is modal so a swipe is not
 ; already spoken for here, and a scroll bar on a panel this size would cost
@@ -291,7 +311,8 @@
                 (txt 32 (base-c font-sm (+ y 16)) 0xFFFFFF font-sm
                      (safe-str nm 22))
                 (txt-r (- fb-w 32) (base-c font-sm (+ y 16)) 0x9AA0AA font-sm
-                       (str-merge (str-from-n (ix d 2) "%d") "dB"))
+                       (if (= (ix d 2) 0) "IN USE"
+                           (str-merge (str-from-n (ix d 2) "%d") "dB")))
         })
 
         ; Footer: look again, hand the controller over, or give up.

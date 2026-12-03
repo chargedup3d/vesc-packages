@@ -100,9 +100,9 @@
                 (set-bms-val 'bms-v-cell-max vmax)
                 (set-bms-val 'bms-temp-cell-max t-max)
                 (set-bms-val 'bms-temp-ic t-mos)
-                ; ANT reports positive for charge, bms_values for discharge
-                (set-bms-val 'bms-i-in-ic (- 0.0 i-ant))
-                (set-bms-val 'bms-i-in (- 0.0 i-ant))
+                ; both count current out of the pack as positive
+                (set-bms-val 'bms-i-in-ic i-ant)
+                (set-bms-val 'bms-i-in i-ant)
                 (set-bms-val 'bms-soc (/ (to-float soc) 100.0))
                 (trap (send-bms-can))
 

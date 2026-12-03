@@ -78,7 +78,7 @@
 
 @const-end
 
-(def build-id "io-1.1.0-rc3")
+(def build-id (str-merge "io-" cu-package-version))
 (def core-role 2) (def core-prio 20)   ; bridges before an IMU board
 (def in-pins (list 20 21)) (def in-led 8)
 (def lt-fixed-pin 10) (def ax-pin 4) (def lt-idle-rainbow false)

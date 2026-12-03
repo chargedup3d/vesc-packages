@@ -36,8 +36,8 @@ controller package. Setup and mode editing also depend on the link version.
 
 Select a compatible ANT BMS on the package page to read its data over Bluetooth.
 
-See `LICENSE` for the original notice, `LICENSE.txt` for the full GPLv3 terms
-and `NOTICE.txt` for credits.
+See `LICENSE.txt` for the full GPLv3 terms and `NOTICE.txt` for the copyright
+notice and credits.
 
 ## Build from source
 

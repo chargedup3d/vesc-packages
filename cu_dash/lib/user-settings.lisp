@@ -88,14 +88,14 @@
     ((or (= s 16) (= s 17) (= s 18)) (e2-live))
     ((or (= s 20) (= s 21)) (or d-online (e2-live)))
     (t true)))
-(defun src-fmt (s d) {
+(defun src-ok (s) {
         (var temp (cond ((= s 1) d-tmot) ((= s 2) d-tesc) ((= s 8) d-tbat)
             ((= s 16) e2-tmot) ((= s 17) e2-tesc)
             ((= s 20) (src-max-temp d-tmot e2-tmot))
             ((= s 21) (src-max-temp d-tesc e2-tesc)) (t nil)))
-        (if (or (not (src-ready s)) (and temp (not (src-temp-ok temp)))) "--"
-            (fmt (src-val s) d))
+        (and (src-ready s) (or (not temp) (src-temp-ok temp)))
 })
+(defun src-fmt (s d) (if (src-ok s) (fmt (src-val s) d) "--"))
 
 (defun preset-base () {
         (def cfg-show-tl true) (def cfg-show-tr true)

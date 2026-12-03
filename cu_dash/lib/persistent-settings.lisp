@@ -147,12 +147,8 @@
         (if (or (eq v nil) (= v -1)) dflt (= v 1))
 })
 
-;; Pins a button may use. The rest belong to the screen or the chip: the
-;; backlight (1), touch (4, 8), USB (19, 20), the panel's QSPI (21, 39, 40,
-;; 45, 47, 48) and the S3's flash and PSRAM (26-37). A button set on one of
-;; those - the settings page takes 0-48 - drove the backlight or the panel's
-;; bus as a button input or ground, and the screen went dark or dead with no
-;; way back from the screen itself (review 2026-10-24).
+;; Pins a button may use. The rest are used by the screen itself; a button
+;; on one of them could turn the screen dark with no way back from it.
 (defun pin-free (p)
     (and (>= p 0) (<= p 48)
          (not (and (>= p 26) (<= p 37)))

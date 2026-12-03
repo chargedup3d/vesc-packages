@@ -1,14 +1,27 @@
 # CU Core ESC
 
 Power modes and controller setup for a Charged Up screen or iOS app. Install
-CU Core ESC on the **motor controller**, running **VESC firmware 7.00**.
+CU Core ESC on the **motor controller**, running **VESC firmware 6.00 or 7.00**.
+The same package detects the installed firmware automatically.
+
+Power Modes, saved speed/current limits, Neutral, Reverse and kids limits work
+on both versions. Motor Wizard, calibration, VALUES and cruise require 7.00.
+On 6.00, use VESC Tool's own setup tools; physical throttle and brake inputs
+remain under the controller's configured application. The package takes over
+the controller's reverse and cruise button inputs: reverse follows the Reverse
+mode and the cruise button is not used. On a dual-controller vehicle running
+6.00, install the package on each controller; 6.00 does not pass the limits
+over CAN.
+
+Updating the controller from 6.00 to 7.00 erases the package and its saved
+modes and kids settings. Note them first, then reinstall and set them again.
 
 CU Core ESC and CU Wheelie replace one another. For a stock Express T connected
 by CAN, install Express Core on the Express T as well.
 
 ## Install
 
-1. Connect VESC Tool to the motor controller and confirm firmware 7.00.
+1. Connect VESC Tool to the motor controller and confirm firmware 6.00 or 7.00.
 2. Back up the motor configuration and existing package.
 3. Install `cu_esc_base.vescpkg` through **VESC Packages**.
 4. Power-cycle the controller so CU Core ESC loads its original limits.
@@ -21,7 +34,8 @@ current and retains braking.
 
 The CUP-3.5 screen, Charged Up iOS app and VESC Tool package page edit the same
 saved mode table. Power is a percentage of forward motor current. Speed is
-stored in km/h and displayed in your selected units. A mode cannot raise the
+stored in km/h. The screen and iOS app use your selected units; the VESC Tool
+package editor labels speed in km/h. A mode cannot raise the
 controller's underlying current or speed limits.
 
 | Mode | Default power | Default speed limit |
@@ -34,11 +48,16 @@ controller's underlying current or speed limits.
 Mode 3's high default leaves the controller's original speed limit in effect.
 Set limits for your vehicle before riding.
 
-Braking cancels cruise. Kids limits and the last applied mode limits stay in
+On 7.00, braking cancels cruise. Kids limits and the last applied mode limits stay in
 effect if the screen disconnects. Turn kids mode off explicitly to release
 its limits. Kids watt limits apply to each controller separately.
 
+Select a riding mode before writing the motor configuration from VESC Tool.
+Neutral holds forward current at zero, and a write in Neutral saves that.
+
 ## Motor Wizard and calibration
+
+These package services require firmware 7.00.
 
 Use the screen's Detection and Setup page through direct controller Bluetooth
 or a compatible Charged Up CAN link. Start in Neutral with the motor stopped.
@@ -95,3 +114,14 @@ make -C cu_esc_base VESC_TOOL=/path/to/vesc_tool
 Output: `cu_esc_base/cu_esc_base.vescpkg`. See the
 [build options](https://github.com/chargedup3d/vesc-packages#build-from-source)
 for tool paths, versioning and archive builds.
+
+The build compiles separate native helpers for the 6.00 and 7.00 interfaces.
+The package selects the matching implementation before loading a helper.
+
+For the firmware 6.00 profile math and storage checks:
+
+```sh
+make -C cu_esc_base/compat6 test
+```
+
+This uses a host C compiler with AddressSanitizer and UndefinedBehaviorSanitizer.

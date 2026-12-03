@@ -1305,7 +1305,7 @@ Item {
                             wrapMode: Text.WordWrap
                             font.pointSize: 9
                             opacity: 0.8
-                            text: "Shows the charging page after 20 seconds stopped with sustained charging current. Requires current controller and BMS readings."
+                            text: "Shows the charging page while a connected BMS reports charging. After riding, it waits until you have been stopped for 20 seconds."
                         }
                     }
                 }
@@ -2061,7 +2061,7 @@ Item {
                             Button {
                                 text: "Forget"
                                 onClicked: {
-                                    send("(eeprom-store-i 110 0)");
+                                    send("(vb-forget)");
                                     vbStatus.text = "saved controller cleared";
                                 }
                             }

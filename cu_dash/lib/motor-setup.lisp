@@ -120,7 +120,7 @@
             (if (and (!= setup-pending 1) (setup-live)) (setup-command setup-pending)))
     })
 })
-(defun setup-loop () (loopwhile t { (setup-tick) (sleep 0.2) }))
+(defun setup-loop () (loopwhile t { (trap (setup-tick)) (sleep 0.2) }))
 (defun setup-title (kind) (cond ((= kind 1) "MOTOR WIZARD") ((= kind 2) "ADC1 THROTTLE") (t "ADC2 BRAKE / REGEN")))
 (defun setup-message () (cond
     ((= setup-note 3) "Update ESC package for setup")
