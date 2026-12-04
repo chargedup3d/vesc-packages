@@ -208,7 +208,8 @@
 (def tx-count 0)
 (def tx-last 0)
 (def kid-done false)
-(def kid-hold 0)
+(def kid-hold -1)     ; -1: not seen released yet, see kid-check-enter
+(def btn-armed -1)    ; the pins btn-init last set up, see btn-key
 (def kid-taps 0)
 (def sl-col nil)
 (def sl-max nil)

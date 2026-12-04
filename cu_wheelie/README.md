@@ -78,11 +78,19 @@ Below fade start, the throttle passes through normally. Between fade start and
 the ceiling, throttle reduces as pitch rises. Above the ceiling, the package
 can request reverse motor current. The controller's `l_min_erpm` must be below
 zero for this pull-down action. Start with a low Max pull-down current.
+Pull-down fades out between 3.4 and 1.1 mph and is off below that, so it never
+drives the wheel backward. At walking pace the front comes down on its own.
 
 ## IMU source
 
 Select **Controller IMU**, **CU IMU** or **Auto**. Auto uses valid CU IMU
-data first, then the controller IMU if it reports about 1 g.
+data first, then the controller IMU.
+
+The controller IMU counts as working only while its readings keep changing and
+gravity averages about 1 g. With a missing, switched off or frozen IMU, CU
+Wheelie does not arm; if it stops while armed, that is an IMU loss (below).
+VESC Tool's IMU setup looks for a sensor on the controller. It does not find a
+CU IMU board, which is normal.
 
 Express data must be fresh and report both IMU OK and Zero Level complete.
 The default timeout is 50 ms. Set mount axes and Zero Level on CU IMU;

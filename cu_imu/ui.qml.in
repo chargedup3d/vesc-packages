@@ -2,6 +2,7 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.3
 
+import Vedder.vesc.vescinterface 1.0
 import Vedder.vesc.commands 1.0
 import Vedder.vesc.utility 1.0
 
@@ -68,16 +69,17 @@ Item {
         linkLive = lastLinkRx > 0 && now - lastLinkRx < 600
     }
 
+    readonly property bool dark: Utility.isDarkMode()
     readonly property color okColor: "#66BB6A"
     readonly property color badColor: "#FF5252"
-    readonly property color pitchColor: "#FF9F1C"
-    readonly property color rollColor: "#4FC3F7"
-    readonly property color panelColor: "#2b2b2b"
-    readonly property color gridColor: "#4a4a4a"
+    readonly property color pitchColor: dark ? "#FF9F1C" : "#E06C00"
+    readonly property color rollColor: dark ? "#4FC3F7" : "#0277BD"
+    readonly property color panelColor: dark ? "#2b2b2b" : "#ededed"
+    readonly property color gridColor: dark ? "#4a4a4a" : "#c4c4c4"
     readonly property color textColor: Utility.getAppHexColor("lightText")
     readonly property var axisNames: ["+X", "-X", "+Y", "-Y", "+Z", "-Z"]
-    readonly property color warnColor: "#FFC107"
-    readonly property color textColorDim: "#9a9a9a"
+    readonly property color warnColor: dark ? "#FFC107" : "#B26A00"
+    readonly property color textColorDim: dark ? "#9a9a9a" : "#616161"
 
     // ==================================================================
     //  Bike drawings (from reference/sketches/*.svg, drawn on a Canvas)
@@ -238,7 +240,7 @@ Item {
         property bool ok: false
         property bool known: true
         radius: 4
-        color: !known ? gridColor : (ok ? okColor : badColor)
+        color: !known ? "#616161" : (ok ? okColor : badColor)
         width: pillText.implicitWidth + 14
         height: pillText.implicitHeight + 6
         Text {
@@ -486,7 +488,7 @@ Item {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             font.pixelSize: 12
-            color: linkLive && lkScreen ? "#22c55e" : textColor
+            color: linkLive && lkScreen ? (dark ? "#22c55e" : "#15803d") : textColor
             text: !linkLive ? "Waiting for Express link status..." : "Link: " + (lkScreen ? "screen connected" : (lkPaired ? "paired screen not heard" : "no screen paired yet")) +
                   "   Controller: " + (lkEsc ? ("CAN id " + lkEscId) : "not found") +
                   (lkWheelie ? "   CU Wheelie: found" : "")
@@ -639,7 +641,7 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         font.pixelSize: 11
-                        color: lightScale < 0.99 ? "#FFC107" : "#9a9a9a"
+                        color: lightScale < 0.99 ? warnColor : textColorDim
                         text: "IMU " + rtHz.toFixed(0) + " Hz  ·  board " +
                               (chipTemp > -50 ? (chipTemp.toFixed(0) + "°C") : "?") +
                               (lightScale < 0.99 ? ("  ·  tail light dimmed to " + (lightScale * 100).toFixed(0) + "% (hot)") : "") +
@@ -699,11 +701,11 @@ Item {
                     width: setScroll.availableWidth
                     spacing: 8
 
-                    Text { text: "MOUNT"; color: "#9a9a9a"; font.pixelSize: 11; font.bold: true; font.letterSpacing: 1 }
+                    Text { text: "MOUNT"; color: textColorDim; font.pixelSize: 11; font.bold: true; font.letterSpacing: 1 }
                     Text {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
-                        color: setupReady ? okColor : warnColor
+                        color: setupReady ? (dark ? okColor : "#2e7d32") : warnColor
                         font.pixelSize: 13
                         text: !settingsLive ? "Waiting for live Express data..." :
                               setupState < 0 ? "Update the Express package to use IMU setup here." :
@@ -728,14 +730,14 @@ Item {
                     Text {
                         id: offsetsText
                         Layout.fillWidth: true
-                        color: "#9a9a9a"
+                        color: textColorDim
                         font.pixelSize: 11
                         text: ""
                     }
                     Text {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
-                        color: "#9a9a9a"
+                        color: textColorDim
                         font.pixelSize: 11
                         text: "Nose up should read + pitch and lean right + roll. Changing the axes clears " +
                               "the Zero Level: redo it with the bike level and still."
@@ -755,11 +757,11 @@ Item {
                         Button { text: rtCalBusy ? "Leveling..." : "Zero Level"; Layout.fillWidth: true; enabled: setupReady && !mountDirty && imuOk; onClicked: sendCmd(3) }
                     }
 
-                    Text { text: "TAIL LIGHT"; color: "#9a9a9a"; font.pixelSize: 11; font.bold: true; font.letterSpacing: 1; Layout.topMargin: 6 }
+                    Text { text: "TAIL LIGHT"; color: textColorDim; font.pixelSize: 11; font.bold: true; font.letterSpacing: 1; Layout.topMargin: 6 }
                     Text {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
-                        color: "#9a9a9a"
+                        color: textColorDim
                         font.pixelSize: 11
                         text: "Changes here apply and save right away."
                     }
@@ -814,7 +816,7 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
-                        color: "#9a9a9a"
+                        color: textColorDim
                         font.pixelSize: 11
                         text: "Brake and hazard come from CU Wheelie and override party mode. " +
                               "Keep brightness modest: the strip shares the VESC's 5 V."
@@ -823,7 +825,7 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.topMargin: 6
-                        Text { text: "IMU FILTER (ADVANCED)"; color: "#9a9a9a"; font.pixelSize: 11; font.bold: true; font.letterSpacing: 1; Layout.fillWidth: true }
+                        Text { text: "IMU FILTER (ADVANCED)"; color: textColorDim; font.pixelSize: 11; font.bold: true; font.letterSpacing: 1; Layout.fillWidth: true }
                         Switch { id: swAdv; checked: false }
                     }
                     GridLayout {
@@ -843,7 +845,7 @@ Item {
                         visible: swAdv.checked
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
-                        color: "#9a9a9a"
+                        color: textColorDim
                         font.pixelSize: 11
                         text: "Leave these unless you're tuning the IMU. Press Write & Save after changing them."
                     }

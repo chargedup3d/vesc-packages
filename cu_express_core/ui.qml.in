@@ -1,6 +1,9 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
+import Vedder.vesc.vescinterface 1.0
+import Vedder.vesc.utility 1.0
+import Vedder.vesc.commands 1.0
 
 Item {
     id: root
@@ -87,7 +90,8 @@ Item {
         anchors.fill: parent
         contentWidth: availableWidth
         ColumnLayout {
-            width: parent.width
+            x: 8
+            width: root.width - 16
             spacing: 14
             Label { text: "CU Express Core"; font.pointSize: 20; font.bold: true }
             Label { text: "Package version: {{VERSION}} • Stock Express T 7.00"; opacity: 0.7 }
@@ -140,7 +144,7 @@ Item {
                 }
             }
             Label { visible: !stale && link[10] === 1; Layout.fillWidth: true; wrapMode: Text.WordWrap
-                text: "Saved connection settings are waiting for a power cycle."; color: "#de9d3c" }
+                text: "Saved connection settings are waiting for a power cycle."; color: Utility.isDarkMode() ? "#de9d3c" : "#B26A00" }
             Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: message }
             Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; opacity: 0.7
                 text: "Power modes and setup features come from Core or CU Wheelie on the motor controller. " +

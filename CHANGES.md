@@ -5,6 +5,20 @@
 All seven packages move to version 1.3. Each package's build ID now follows
 its `version` file.
 
+### Package icons
+
+- Every package has an icon for the VESC Tool 8.00 Package Store, for the dark
+  and light themes.
+
+### VESC Tool pages
+
+- All package pages work in VESC Tool 7.00 and 8.00, on phones and on desktop.
+- CU Wheelie and CU IMU are readable in VESC Tool's light theme.
+- CU IO Link, CU Express Link and CU Wheelie pages fit a phone screen; no
+  control runs off the right edge.
+- CU IO Link and CU Express Link show when the settings have been read and how
+  many batteries a scan found.
+
 ### CU Core ESC 1.3
 
 - Supports controller firmware 6.00 as well as 7.00; the package detects the
@@ -14,6 +28,11 @@ its `version` file.
 
 ### CU Dash 1.3
 
+- Kids mode no longer turns itself on when hardware buttons are enabled on a
+  screen with no buttons wired. It can be turned off on the settings page under
+  Hardware, Advanced.
+- A mode picked as the controller's Bluetooth drops always ends up the same on
+  the screen and the controller, with Kids mode on too.
 - Forgetting the paired controller in VESC Tool now ends the Bluetooth link
   right away instead of at the next restart.
 - The controller package is no longer reported as present in the first
@@ -41,6 +60,15 @@ its `version` file.
 - Leaving the BMS list without choosing one no longer leaves BMS switched on.
 - Regenerative braking no longer brings up the charging page while riding. The
   page waits until the vehicle has been stopped for 20 seconds.
+
+### CU Wheelie 1.3
+
+- With the controller's own IMU selected, CU Wheelie checks that the sensor is
+  really there and alive. It does not arm on a missing or frozen one, and fades
+  out if it stops while riding.
+- A hard bump no longer counts as losing the controller IMU in Auto.
+- Pull-down fades out between 3.4 and 1.1 mph, so it cannot push the wheel
+  backward as the bike stops with the front up.
 
 ### CU Express Link, CU IMU and CU IO Link 1.3
 

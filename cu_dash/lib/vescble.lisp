@@ -235,7 +235,11 @@
         (def esc-motor-bad (= mbad 1))
         ; his numbering is one ahead of this dash's
         (var m (- mode 1))
-        (if (= m cfg-mode) (def esc-sync true))
+        ; Kids mode holds the controller at 1 whatever is chosen here. That is
+        ; agreement too: without it a mode picked as the link dropped stayed on
+        ; the screen over a controller in mode 1.
+        (if (or (= m cfg-mode) (and kid-on (= m 1) (> cfg-mode 1) (< cfg-mode 4)))
+            (def esc-sync true))
         ; Road mode the controller has not taken after two seconds of hearing
         ; it: a cu_esc_core package has no road mode and keeps its own (5 is
         ; refused, see its frame 201). Out to mode 1, as leaving road mode

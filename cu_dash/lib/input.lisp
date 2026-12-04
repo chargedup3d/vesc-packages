@@ -167,6 +167,12 @@
         (if v (btn-init))
         v
 })
+; The button pins as one number. The button thread sets the pins up again
+; whenever it differs from what btn-init last did: a pin without its pull-up
+; reads pressed, and both at once for five seconds switched Kids mode on with
+; nothing wired to them (buttons turned on by set-show, or a pin number
+; changed on the settings page).
+(defun btn-key () (+ cfg-btn-up (* 64 cfg-btn-dn) (* 4096 (+ cfg-btn-3 1)) (* 262144 (+ cfg-btn-gnd 1))))
 
 ; A button's level: 0 pressed, 1 released. A pin that is not the buttons' to
 ; use (pin-free) reads released, or the backlight's PWM or the panel's bus
@@ -175,7 +181,9 @@
     (if (pin-free pin) (car (cdr (trap (gpio-read pin)))) 1))
 
 (defun btn-init () {
+        (def kid-hold -1)
         (if cfg-btn-en {
+                (def btn-armed (btn-key))
                 ; the common pin is driven low so it acts as a local ground
                 ; and only on a pin a button may use (pin-free): a pin typed into
                 ; the settings page goes live before any load check sees it
@@ -250,14 +258,16 @@
 ; limiter, and a release between one and three toggles road mode. The
 ; limiter sets kid-done so that letting go afterwards cannot also land in
 ; the road mode window on the way back up.
+; Buttons that read pressed from the start (kid-hold -1) are a short or pins
+; with nothing on them, not a hold: one has to be seen released first.
 (defun kid-check-enter (u d) {
-        (if (and (= u 0) (= d 0)) {
+        (if (and (= u 0) (= d 0)) (if (!= kid-hold -1) {
                 (if (= kid-hold 0) { (def kid-hold (systime)) (def kid-done false) })
                 (if (and (not kid-on) (not kid-done) (> (secs-since kid-hold) 5.0)) {
                         (kid-set true)
                         (def kid-done true)
                 })
-        } {
+        }) {
                 (if (and cfg-d-en (> kid-hold 0) (not kid-done)) {
                         (var held (secs-since kid-hold))
                         (if (and (> held 1.0) (< held 3.0)) (mode-toggle-d))
@@ -762,6 +772,11 @@
         (var fu false) (var fd false) (var f3 false)
         (loopwhile t {
                 (io-retry)
+                (if (not cfg-btn-en) (def btn-armed -1))
+                (if (and cfg-btn-en (!= btn-armed (btn-key))) {
+                        (btn-init) (sleep 0.05)
+                        (setq pu 1) (setq pd 1) (setq p3 1)
+                })
                 (if cfg-btn-en {
                         ; raw states first, the kid gestures watch these
                         (var ru0 (btn-read cfg-btn-up))

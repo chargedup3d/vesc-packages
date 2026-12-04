@@ -1,9 +1,17 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
+import Vedder.vesc.vescinterface 1.0
+import Vedder.vesc.utility 1.0
+import Vedder.vesc.commands 1.0
 
 Item {
+    id: page
     anchors.fill: parent
+    // phone width: fewer columns
+    property bool narrow: width < 500
+    property color okText: Utility.isDarkMode() ? "#6c6" : "#2e7d32"
+    property color errText: Utility.isDarkMode() ? "#e66" : "#c62828"
 
     // Commands go out through a queue: the board drops, without a word, a
     // REPL command that arrives within half a second of the one before (the
@@ -33,7 +41,7 @@ Item {
         }
         sendQ = q
         try { VescIf.commands().lispSendReplCmd(batch.length === 1 ? batch[0] : "(progn " + batch.join(" ") + ")") }
-        catch (e) { status.text = "error: " + e; sendQ = []; return }
+        catch (e) { statusLine.text = "error: " + e; sendQ = []; return }
         sentAt = Date.now()
         if (sendQ.length > 0) { sendTick.interval = 600; sendTick.start() }
     }
@@ -123,7 +131,7 @@ Item {
                             return an - bn
                         })
                         antList.model = out
-                        status.text = out.length + " devices"
+                        statusLine.text = out.length + " devices"
                         return
                     }
                     var i = str.indexOf("LINK:")
@@ -173,7 +181,7 @@ Item {
                     }
 
                     loading = false
-                    status.text = "read from the link"
+                    statusLine.text = "read from the link"
                 }
             }
             }
@@ -190,7 +198,8 @@ Item {
         clip: true
 
     ColumnLayout {
-        width: parent.width
+        x: 8
+        width: page.width - 16
         spacing: 8
 
         Label { text: "CU IO Link"; font.bold: true; font.pointSize: 12 }
@@ -233,17 +242,17 @@ Item {
             title: "Walk assist"
             ColumnLayout {
                 anchors.fill: parent
-                CheckBox { id: walkEn; text: "Allow the dash to drive the motor at walking pace"
+                CheckBox { id: walkEn; text: "Let the dash move the bike at walking pace"
                     onClicked: setv("cfg-walk-en", checked ? "true" : "false") }
-                RowLayout {
+                GridLayout {
                     Layout.fillWidth: true
-                    Label { text: "Hold at"; Layout.preferredWidth: 90 }
+                    columns: page.narrow ? 2 : 4
+                    Label { text: "Hold at km/h" }
                     SpinBox { id: walkKph; from: 2; to: 12; value: 6
                         onValueModified: setf("cfg-walk-kph", value) }
-                    Label { text: "km/h, up to" }
+                    Label { text: "Up to % duty" }
                     SpinBox { id: walkDuty; from: 4; to: 40; value: 18
                         onValueModified: send("(def cfg-walk-duty " + (value/100).toFixed(2) + ")") }
-                    Label { text: "% duty" }
                 }
                 Label {
                     Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pointSize: 9
@@ -262,19 +271,19 @@ Item {
             title: "Lights"
             ColumnLayout {
                 anchors.fill: parent
+                CheckBox { id: ioEn; text: "Use a relay board on CAN"
+                    onClicked: setv("cfg-io-en", checked?"true":"false") }
                 RowLayout {
                     Layout.fillWidth: true
-                    CheckBox { id: ioEn; text: "Use a relay board on CAN"
-                        onClicked: setv("cfg-io-en", checked?"true":"false") }
-                    Label { text: "Board id"; visible: ioEn.checked }
+                    visible: ioEn.checked
+                    Label { text: "Board id" }
                     SpinBox { id: ioId; from: 0; to: 254; value: 4
-                        visible: ioEn.checked
                         onValueModified: setv("cfg-io-id", value) }
                 }
                 GridLayout {
                     visible: ioEn.checked
                     Layout.fillWidth: true
-                    columns: 4
+                    columns: page.narrow ? 2 : 4
                     Label { text: "Left" }
                     SpinBox { id: chLeft; from: 0; to: 8; value: 1
                         onValueModified: setv("cfg-ch-left", value) }
@@ -302,25 +311,27 @@ Item {
             title: "ANT BMS over Bluetooth"
             ColumnLayout {
                 anchors.fill: parent
+                CheckBox { id: antEn; text: "Read a BLE BMS from this board"
+                    onClicked: setv("cfg-ant-en", checked?"true":"false") }
                 RowLayout {
                     Layout.fillWidth: true
-                    CheckBox { id: antEn; text: "Read a BLE BMS from this board"
-                        onClicked: setv("cfg-ant-en", checked?"true":"false") }
                     Button { text: "Start"; onClicked: send("(ant-start)") }
                     Button { text: "Status"; onClicked: send("(ant-info)") }
-                }                    RowLayout {
+                }
+                    RowLayout {
+                        Layout.fillWidth: true
                         visible: antEn.checked
                         Button { text: "Scan"; Layout.preferredHeight: 40
-                            onClicked: { status.text = "scanning..."
+                            onClicked: { statusLine.text = "scanning..."
                                          send("(ant-list)") } }
                         ComboBox { id: antList
-                            Layout.fillWidth: true; Layout.preferredHeight: 40
+                            Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredHeight: 40
                             model: [] }
                         Button { text: "Use"; Layout.preferredHeight: 40
                             enabled: antList.count > 0
                             onClicked: {
                                 var m = antList.currentText.split(" ")[0]
-                                status.text = "connecting to " + m
+                                statusLine.text = "connecting to " + m
                                 send("(ant-use \"" + m + "\")")
                             } }
                     }
@@ -329,7 +340,7 @@ Item {
                         visible: antEn.checked
                         Label { text: "Charge % from" }
                         ComboBox { id: socSrc
-                            Layout.fillWidth: true
+                            Layout.fillWidth: true; Layout.minimumWidth: 0
                             model: ["Controller", "BMS"]
                             onActivated: setv("cfg-soc-src", currentIndex) }
                     }
@@ -362,11 +373,13 @@ Item {
                 GridLayout {
                     visible: ltEn.checked
                     Layout.fillWidth: true
-                    columns: 4
+                    columns: page.narrow ? 2 : 4
                     Label { text: ioBoard ? "Plug" : "Pin" }
-                    SpinBox { id: ltPin; from: 0; to: 21; value: 20; visible: !ioBoard
-                        onValueModified: setv("cfg-lt-pin", value) }
-                    Label { text: "TAIL"; visible: ioBoard }
+                    RowLayout {
+                        SpinBox { id: ltPin; from: 0; to: 21; value: 20; visible: !ioBoard
+                            onValueModified: setv("cfg-lt-pin", value) }
+                        Label { text: "TAIL"; visible: ioBoard }
+                    }
                     Label { text: "LEDs" }
                     SpinBox { id: ltCount; from: 2; to: 120; value: 15
                         onValueModified: setv("cfg-lt-count", value) }
@@ -400,7 +413,7 @@ Item {
                 anchors.fill: parent
                 GridLayout {
                     Layout.fillWidth: true
-                    columns: 4
+                    columns: page.narrow ? 2 : 4
                     Label { text: "LEDs" }
                     SpinBox { id: axCount; from: 0; to: 120; value: 0
                         onValueModified: { setv("cfg-ax-count", value); send("(ax-apply)") } }
@@ -410,7 +423,7 @@ Item {
                         currentIndex: 2
                         onActivated: { setv("cfg-ax-type", currentIndex); send("(ax-apply)") } }
                     Label { text: "Use" }
-                    ComboBox { id: axRole; Layout.fillWidth: true; Layout.columnSpan: 3
+                    ComboBox { id: axRole; Layout.fillWidth: true; Layout.columnSpan: page.narrow ? 1 : 3
                         model: ["Copy of the tail strip","Headlight","Left signal","Right signal"]
                         onActivated: setv("cfg-ax-role", currentIndex) }
                 }
@@ -459,7 +472,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: 8
                     Rectangle {
-                        Layout.preferredWidth: 70; Layout.preferredHeight: 44; radius: 8
+                        Layout.preferredWidth: page.narrow ? 46 : 70; Layout.preferredHeight: 44; radius: 8
                         property bool lit: (sLeft || sHaz) && blinkOn
                         color: lit ? "#f59e0b" : "#2a2f36"
                         Label { anchors.centerIn: parent; text: "\u25C0 L"; font.bold: true
@@ -475,14 +488,14 @@ Item {
                                 color: sHaz ? "#fed7aa" : (sBrake ? "#fca5a5" : (sBeam ? "#93c5fd" : "#8b949e")) }
                     }
                     Rectangle {
-                        Layout.preferredWidth: 70; Layout.preferredHeight: 44; radius: 8
+                        Layout.preferredWidth: page.narrow ? 46 : 70; Layout.preferredHeight: 44; radius: 8
                         property bool lit: (sRight || sHaz) && blinkOn
                         color: lit ? "#f59e0b" : "#2a2f36"
                         Label { anchors.centerIn: parent; text: "R \u25B6"; font.bold: true
                                 color: parent.lit ? "#1f1300" : "#8b949e" }
                     }
                     Rectangle {
-                        Layout.preferredWidth: 70; Layout.preferredHeight: 44; radius: 8
+                        Layout.preferredWidth: page.narrow ? 46 : 70; Layout.preferredHeight: 44; radius: 8
                         color: "#ff8000"
                         Label { anchors.centerIn: parent; font.bold: true; font.pointSize: 14
                                 color: "#000000"
@@ -492,7 +505,7 @@ Item {
                 Label {
                     Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pointSize: 9
                     // re-read with the blink so it goes red when the stream stops
-                    color: (blinkOn || !blinkOn) && (Date.now() - swAt) < 1500 ? "#6c6" : "#e66"
+                    color: (blinkOn || !blinkOn) && (Date.now() - swAt) < 1500 ? page.okText : page.errText
                     text: swAt === 0 ? "waiting for the link..." :
                           (sDashRuns ? "The display is running the switches - set them on its " +
                                        "page under Buttons. Lamps show what it did." :
@@ -528,18 +541,19 @@ Item {
                 GridLayout {
                     visible: !swPair.checked
                     Layout.fillWidth: true
-                    columns: 3
-                    Label { text: "" }
+                    columns: 2
                     Label { text: "SW1"; font.bold: true }
                     Label { text: "SW2"; font.bold: true }
                     Label { text: "Switch" }
+                    Label { text: "" }
                     ComboBox { id: sw1Type; Layout.fillWidth: true
-                        model: ["Button (momentary)","On/off switch"]
+                        model: ["Button","On/off switch"]
                         onActivated: setv("cfg-sw1-type", currentIndex) }
                     ComboBox { id: sw2Type; Layout.fillWidth: true
-                        model: ["Button (momentary)","On/off switch"]
+                        model: ["Button","On/off switch"]
                         onActivated: setv("cfg-sw2-type", currentIndex) }
                     Label { text: "Active when" }
+                    Label { text: "" }
                     ComboBox { id: sw1Pol; Layout.fillWidth: true
                         model: ["Closed to GND","Open"]
                         onActivated: setv("cfg-sw1-pol", currentIndex) }
@@ -547,11 +561,13 @@ Item {
                         model: ["Closed to GND","Open"]
                         onActivated: setv("cfg-sw2-pol", currentIndex) }
                     Label { text: "Press / on" }
+                    Label { text: "" }
                     ComboBox { id: sw1S; Layout.fillWidth: true; model: swActs; currentIndex: 8
                         onActivated: setv("cfg-sw1-s", currentIndex) }
                     ComboBox { id: sw2S; Layout.fillWidth: true; model: swActs; currentIndex: 9
                         onActivated: setv("cfg-sw2-s", currentIndex) }
                     Label { text: "Long press" }
+                    Label { text: "" }
                     ComboBox { id: sw1L; Layout.fillWidth: true; model: swActs; currentIndex: 0
                         enabled: sw1Type.currentIndex === 0
                         onActivated: setv("cfg-sw1-l", currentIndex) }
@@ -579,8 +595,9 @@ Item {
         GroupBox {
             Layout.fillWidth: true
             title: "Radio"
-            RowLayout {
+            GridLayout {
                 anchors.fill: parent
+                columns: page.narrow ? 2 : 4
                 Label { text: "Channel" }
                 SpinBox { id: chanBox; from: 1; to: 13; value: 1
                     onValueModified: setv("cfg-chan", value) }
@@ -596,10 +613,10 @@ Item {
                 onClicked: send("(cfg-dump)") }
             Button { text: "SAVE"; Layout.fillWidth: true
                 Layout.preferredHeight: 44
-                onClicked: { send("(cfg-save)"); status.text = "saved" } }
+                onClicked: { send("(cfg-save)"); statusLine.text = "saved" } }
         }
 
-        Label { id: status; text: ""; color: "#6c6"; font.pointSize: 9 }
+        Label { id: statusLine; text: ""; color: page.okText; font.pointSize: 9 }
         Label {
             Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pointSize: 9
             text: "The channel must match the display. Enable CAN status messages " +

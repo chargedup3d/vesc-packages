@@ -6,6 +6,8 @@ Item {
     property string pkgQml: "ui.qml"
     property bool pkgQmlIsFullscreen: false
     property string pkgOutput: "cu_link.vescpkg"
+    property string icon: "icon.svg"
+    property string iconLight: "icon_light.svg"
     function isCompatible(fwRxParams) {
         return fwRxParams.hwTypeStr().toLowerCase() === "custom module" &&
                fwRxParams.hw.toLowerCase() === "cu link";

@@ -1,6 +1,8 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
+import Vedder.vesc.vescinterface 1.0
+import Vedder.vesc.commands 1.0
 
 // Charged Up ESC status and drive-mode settings for VESC Tool.
 Item {
@@ -178,7 +180,7 @@ Item {
         Label { Layout.fillWidth: true; wrapMode: Text.WordWrap
             text: "Package version: {{VERSION}} • Device build: " + ver }
         Label {
-            Layout.fillWidth: true; wrapMode: Text.WordWrap; color: "#9aa0aa"
+            Layout.fillWidth: true; wrapMode: Text.WordWrap; opacity: 0.7
             text: "Drive modes enforce current and speed limits. Neutral blocks drive current. Kids limits stay active if the display disconnects. Set each mode's power and speed below or in the Charged Up iOS app."
         }
         GridLayout {

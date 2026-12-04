@@ -20,6 +20,8 @@ import Vedder.vesc.configparams 1.0
 Item {
     id: screenSettings
     anchors.fill: parent
+    property color okText: Utility.isDarkMode() ? "#6c6" : "#2e7d32"
+    property color errText: Utility.isDarkMode() ? "#e66" : "#c62828"
 
     property var bikeActModel: ["Nothing","Mode up","Mode down","Mode cycle","Next page","Previous page","Home page","Toggle mode chip","Signal left","Signal right","Hazards","Headlight","Horn","Cruise","Reset trip","Night mode","Reverse","Brighter","Dimmer","Walk assist","Hold reverse","Choose controller","Release for VESC Tool","BMS link on/off","Mode 1","Mode 2","Mode 3","Neutral","Link lights off","Link brake light","Controller logging","CU Wheelie arm"]
     // Keep numeric action IDs stable while showing their Cart behavior.
@@ -525,6 +527,10 @@ Item {
                     target: vesc === null ? null : vesc.commands()
                     function onLispPrintReceived(str) {
                         if (receivePower(str) || receiveConfig(str)) return
+                        if (/KIDS:(on|off)/i.test(str) && str.indexOf("(") < 0) {
+                            kidNote.text = /KIDS:off/i.test(str) ? "Kids mode is off" : "Kids mode is still on"
+                            return
+                        }
                         var vb = str.indexOf("VBLIST:")
                         if (vb >= 0) {
                             var raw = str.substring(vb + 7).trim()
@@ -558,7 +564,7 @@ Item {
                             var tm = str.substring(str.indexOf("THEME:") + 6).trim()
                             themeStatus.text = tm === "ok" ? "theme imported and saved"
                                                            : "not imported: " + tm
-                            themeStatus.color = tm === "ok" ? "#6c6" : "#e66"
+                            themeStatus.color = tm === "ok" ? okText : errText
                             return
                         }
 
@@ -575,6 +581,7 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
+        anchors.margins: 8
         spacing: 8
         RowLayout {
             Layout.fillWidth: true
@@ -623,7 +630,7 @@ Item {
                 Label {
                     id: status
                     text: "Connecting to screen…"
-                    color: "#6c6"
+                    color: okText
                     font.pointSize: 9
                     Layout.fillWidth: true
                     Layout.minimumWidth: 60
@@ -1578,7 +1585,7 @@ Item {
                         }
                         Label {
                             visible: cartLayout
-                            color: "#9aa0aa"
+                            opacity: 0.7
                             wrapMode: Text.WordWrap
                             Layout.fillWidth: true
                             text: "Cart uses its own typeface and sizes."
@@ -1758,7 +1765,7 @@ Item {
                         Label {
                             id: themeStatus
                             text: ""
-                            color: "#6c6"
+                            color: okText
                             font.pointSize: 9
                         }
                         Label {
@@ -2072,7 +2079,7 @@ Item {
                             Label {
                                 id: vbStatus
                                 text: ""
-                                color: "#6c6"
+                                color: okText
                                 Layout.fillWidth: true
                                 Layout.minimumWidth: 0
                                 font.pointSize: 9
@@ -2119,7 +2126,7 @@ Item {
                         Label {
                             id: linkStatus
                             text: ""
-                            color: "#6c6"
+                            color: okText
                             Layout.fillWidth: true
                             Layout.minimumWidth: 0
                             font.pointSize: 9
@@ -2804,6 +2811,38 @@ Item {
                             font.pointSize: 9
                             visible: stockLimits.checked && !simpleMode.checked && dEn.checked
                             text: "Hold both buttons for a second or two and let go: the chip " + "shows D and the ROAD limits apply. The same gesture takes it " + "back out, and nothing else will \u2014 up, down, cycle and " + "reverse all do nothing while it is on. Holding past five " + "seconds is still the speed limiter, not this."
+                        }
+                    }
+                }
+
+                GroupBox {
+                    Layout.fillWidth: true
+                    visible: pageSel.currentIndex === 3 && hardwareSection.currentIndex === 4
+                    title: "Kids mode"
+                    ColumnLayout {
+                        anchors.fill: parent
+                        spacing: 8
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            wrapMode: Text.WordWrap
+                            font.pointSize: 9
+                            opacity: 0.8
+                            text: "Kids mode holds the controller in mode 1 with a speed and power limit. Holding the top and bottom buttons together for five seconds turns it on. Turn it off here if the screen has no buttons."
+                        }
+                        Button {
+                            text: "Turn Kids mode off"
+                            enabled: cfgFresh
+                            onClicked: {
+                                kidNote.text = "Waiting for the screen..."
+                                send("(progn (kid-set false) (print (if kid-on \"KIDS:on\" \"KIDS:off\")))")
+                            }
+                        }
+                        Label {
+                            id: kidNote
+                            visible: text !== ""
+                            font.pointSize: 9
+                            color: okText
                         }
                     }
                 }

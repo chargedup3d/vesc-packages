@@ -168,7 +168,8 @@
     (if (= whl-fault 0) {
             (setvar 'imu-fault-count (+ imu-fault-count 1))
             (setvar 'imu-last-fault (list
-                    (cond ((= (ix sample 5) 0) 3) ((>= (ix sample 4) stale-ms) 1)
+                    (cond ((or (= imu-src 0) (= act-src 1)) 5)
+                        ((= (ix sample 5) 0) 3) ((>= (ix sample 4) stale-ms) 1)
                         ((!= (bitwise-and (ix sample 3) 3) 3) 2) (t 4))
                     (ix sample 4) (ix sample 3) (ix sample 6) act-src src))
             (raise-fault)
@@ -177,7 +178,7 @@
     (list imu-fault-count imu-last-fault ex-max-gap-ms ex-duplicates ex-drops))
 (defun pick-src-sample (sample)
     (cond
-        ((= imu-src 0) 1)
+        ((= imu-src 0) (if (int-valid) 1 0))
         ((= imu-src 1) (if (ex-sample-valid sample) 2 0))
         (t (if (ex-sample-valid sample) 2 (if (int-valid) 1 0)))))
 (defun ex-handle (data)
@@ -207,11 +208,39 @@
 }))))
 (defun ex-age-ms () (* (secs-since ex-time) 1000.0))
 (defun ex-valid () (ex-sample-valid (ex-snapshot)))
-(defun int-valid ()
-    (let ((a (get-imu-acc)))
-        (let ((m (sqrt (+ (* (ix a 0) (ix a 0)) (* (ix a 1) (ix a 1)) (* (ix a 2) (ix a 2))))))
-            (and (> m 0.5) (< m 1.5)))))
-(defun pick-src () (pick-src-sample (ex-snapshot)))
+; The controller's own IMU. A missing or switched off one reads all zeros and a
+; hung one repeats itself, and both look like a bike standing level. So the
+; readings must keep changing (a live sensor is never still to the last bit)
+; and gravity must be about 1 g, averaged over a second with spikes capped, so
+; a landing or a moment in the air is not a loss.
+(def int-sig 0.0)
+(def int-chg 0)
+(def int-run 0)
+(def int-mag 0.0)
+(def int-mag-t 0)
+(defun int-valid () {
+            (var a (get-imu-acc)) (var g (get-imu-gyro))
+            (var m (sqrt (+ (* (ix a 0) (ix a 0)) (* (ix a 1) (ix a 1)) (* (ix a 2) (ix a 2)))))
+            (var sig (+ (ix a 0) (* 3.1 (ix a 1)) (* 7.3 (ix a 2))
+                    (* 0.013 (ix g 0)) (* 0.029 (ix g 1)) (* 0.061 (ix g 2))))
+            (if (!= sig int-sig) {
+                    (if (< int-run 10) (setvar 'int-run (+ int-run 1)))
+                    (setvar 'int-sig sig) (setvar 'int-chg (systime))
+            })
+            (var moving (< (secs-since int-chg) 0.1))
+            (if (not moving) (setvar 'int-run 0))
+            (var dt (clamp (secs-since int-mag-t) 0.0 0.1))
+            (setvar 'int-mag-t (systime))
+            (setvar 'int-mag (+ int-mag (* (/ dt (+ 1.0 dt)) (- (if (> m 2.0) 2.0 m) int-mag))))
+            ; a reading that is not a number must not stay in the average
+            (if (not (and (>= int-mag 0.0) (< int-mag 100.0))) (setvar 'int-mag 0.0))
+            ; all zeros is no sensor, at once: in the 0.1 s it takes to call it
+            ; frozen the bike would read level and the throttle pass through
+            (and (!= sig 0.0) moving (>= int-run 10) (> int-mag 0.5) (< int-mag 1.5))
+})
+; Not from inside an atomic block: the inner one would end the outer early.
+; wheelie-step, which is one, calls pick-src-sample itself.
+(defun pick-src () (atomic (pick-src-sample (ex-copy))))
 (def whl-mark    0x57)
 (def whl-sid-cmd 0x500)
 (def whl-sid-rsp 0x540)
@@ -520,6 +549,10 @@
 (defun lpf-alpha (a steps)
     (if (>= a 0.999) 1.0
         (- 1.0 (exp (* steps (log (- 1.0 a)))))))
+; Pull-down is braking current: past a stop it would drive the wheel backward.
+; Full from 1.5 m/s (3.4 mph), nothing below 0.5 m/s or rolling back.
+(defun pull-limit (out)
+    (if (>= out 0.0) out (* out (clamp (- (get-speed) 0.5) 0.0 1.0))))
 (defun wheelie-step ()
     ; Serialize the output decision with mode changes and setup reservations.
     (atomic (if (not (or core-service-watts ms-lock hc-lock)) (progn
@@ -618,7 +651,7 @@
                                         (setvar 'whl-out (clamp (* whl-rider ctrl) 0.0 whl-rider))
                                         (set-current-rel whl-out))
                                     (progn
-                                        (setvar 'whl-out (clamp ctrl (- pull-max) 0.0))
+                                        (setvar 'whl-out (pull-limit (clamp ctrl (- pull-max) 0.0)))
                                         (set-current-rel whl-out))))
                             (if (and (= whl-armed 1) (< lost-phase 3))
                                 (progn
@@ -629,7 +662,7 @@
                                             (if (<= k 0.0)
                                                 (progn (setvar 'lost-phase 2) (setvar 'rel-since (systime)))
                                                 (progn
-                                                    (setvar 'whl-out (* lost-out0 k))
+                                                    (setvar 'whl-out (pull-limit (* lost-out0 k)))
                                                     (if (> whl-out whl-rider) (setvar 'whl-out whl-rider))
                                                     (set-current-rel whl-out)))))
                                     (if (= lost-phase 2)
